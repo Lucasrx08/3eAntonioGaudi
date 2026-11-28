@@ -125,7 +125,8 @@ const data = {
   reminder: null,
   year: 2026,
   calendarMessage: '',
-  loadedResources: false
+  loadedResources: false,
+  resourceTimestamp: ''
 };
 let token = '';
 let email = '';
@@ -202,7 +203,7 @@ function renderHome() {
       tile.append(resource);
     }
   } else {
-    tile.append(element('h2', data.feeds.classe ? 'Aucune date à venir' : 'Agenda en cours de chargement'));
+    tile.append(element('h2', data.feeds.classe ? 'Aucune date à venir' : data.calendarMessage ? 'Agenda indisponible' : 'Agenda en cours de chargement'));
     tile.append(link('Voir l’agenda', '#agenda', 'text-action'));
   }
 
@@ -488,29 +489,37 @@ async function json(url) {
     clearTimeout(timeout);
   }
 }
-function mostRecent(current, snapshot, online) {
-  const candidates = [online, snapshot, current].filter(Boolean);
-  return candidates.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+function mostRecent(current, candidate) {
+  if (!current || String(candidate.updatedAt || '') >= String(current.updatedAt || '')) return candidate;
+  return current;
 }
 let calendarTask;
 async function syncFeeds() {
-  const request = async url => json(url).catch(() => null);
-  const [live, local, orientation, localOrientation, resources, cachedResources] = await Promise.all([
-    request(urls.feed + 'calendar.json'), request('./calendar.json'),
-    request(urls.feed + 'orientation.json'), request('./orientation.json'),
-    request(urls.feed + 'resources.json'), request('./resources.json')
-  ]);
-  data.feeds.classe = mostRecent(data.feeds.classe, local, live);
-  data.feeds.orientation = mostRecent(data.feeds.orientation, localOrientation, orientation);
-  data.calendarMessage = live ? '' : data.feeds.classe
-    ? 'Dernières dates disponibles · synchronisation momentanément indisponible.'
-    : 'Agenda indisponible. Réessaie dans un instant.';
-  const published = resources || cachedResources;
-  if (published) {
-    data.resources = published.resources || [];
+  let receivedLive = false;
+  async function loadCalendar(url, stream, isLive = false) {
+    const feed = await json(url).catch(() => null);
+    if (!Array.isArray(feed?.events)) return;
+    if (stream === 'classe' && isLive) receivedLive = true;
+    data.feeds[stream] = mostRecent(data.feeds[stream], feed);
+    render();
+  }
+  async function loadResources(url) {
+    const published = await json(url).catch(() => null);
+    if (!Array.isArray(published?.resources) || String(published.updatedAt || '') < data.resourceTimestamp) return;
+    data.resourceTimestamp = String(published.updatedAt || '');
+    data.resources = published.resources;
     data.reminder = published.reminder;
     data.loadedResources = true;
+    render();
   }
+  await Promise.all([
+    loadCalendar('./calendar.json', 'classe'), loadCalendar(urls.feed + 'calendar.json', 'classe', true),
+    loadCalendar('./orientation.json', 'orientation'), loadCalendar(urls.feed + 'orientation.json', 'orientation'),
+    loadResources('./resources.json'), loadResources(urls.feed + 'resources.json')
+  ]);
+  data.calendarMessage = receivedLive ? '' : data.feeds.classe
+    ? 'Dernières dates disponibles · synchronisation momentanément indisponible.'
+    : 'Agenda indisponible. Réessaie dans un instant.';
   render();
   renderSyncStatus();
 }
