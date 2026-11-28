@@ -10,7 +10,7 @@ const CALENDAR_MODE=process.env.CALENDAR_MODE==='timetable'?'timetable':'apple';
 const SOURCE_LABEL=CALENDAR_MODE==='timetable'?'ÉcoleDirecte':'Apple Calendar';
 const DEFAULT_TIME_ZONE='Europe/Paris';
 const DAY_MS=86400000;
-const WINDOW_PAST_DAYS=45;
+const WINDOW_PAST_DAYS=365;
 const WINDOW_FUTURE_DAYS=550;
 
 function unfoldIcs(value){
@@ -133,6 +133,7 @@ function parseEvent(block){
     description:normalizeEditorialText(decodeText(propertyValue(properties,'DESCRIPTION'))),
     location:decodeText(propertyValue(properties,'LOCATION')),
     status:propertyValue(properties,'STATUS').toUpperCase(),
+    visibility:propertyValue(properties,'CLASS').toUpperCase(),
     start,end,
     recurrenceId:parseDateValue(properties['RECURRENCE-ID']?.[0],start.timeZone),
     rrule:propertyValue(properties,'RRULE'),
@@ -239,7 +240,7 @@ function occurrenceFrom(event,start,sequence){
 }
 
 function expandEvent(event,overrideIds,windowStart,windowEnd){
-  if(event.status==='CANCELLED')return [];
+  if(event.status==='CANCELLED'||['PRIVATE','CONFIDENTIAL'].includes(event.visibility))return [];
   if(!event.rrule){
     const occurrence=occurrenceFrom(event,event.start,0);
     const end=event.start.allDay?new Date(`${occurrence.end}T00:00:00Z`):new Date(occurrence.end);
@@ -292,7 +293,9 @@ async function fetchCalendar(initialUrl){
   let url=initialUrl;
   for(let redirects=0;redirects<=3;redirects+=1){
     assertAllowedUrl(url);
-    const response=await fetch(url,{headers:{'user-agent':'Ma-3e-Calendar-Sync/2.0'},redirect:'manual'});
+    const response=await fetch(url,{headers:{'user-agent':'Ma-3e-Calendar-Sync/2.0'},redirect:'manual',signal:AbortSignal.timeout(20000)}).catch(()=>{
+      throw new Error('Flux calendrier inaccessible.');
+    });
     if([301,302,303,307,308].includes(response.status)){
       const location=response.headers.get('location');
       if(!location)throw new Error(`${SOURCE_LABEL} a renvoyé une redirection invalide.`);
@@ -310,7 +313,8 @@ async function calendarText(){
   const rawUrl=(process.env.CALENDAR_URL||process.env.APPLE_CALENDAR_URL)?.trim();
   if(!rawUrl)return null;
   const httpsUrl=rawUrl.replace(/^webcal:\/\//i,'https://');
-  const url=new URL(httpsUrl);
+  let url;
+  try{url=new URL(httpsUrl);}catch{throw new Error('Adresse du calendrier invalide.');}
   const response=await fetchCalendar(url);
   if(!response.ok)throw new Error(`${SOURCE_LABEL} a répondu ${response.status}.`);
   const text=await response.text();

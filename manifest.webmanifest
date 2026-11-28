@@ -13,7 +13,7 @@
     "productivity"
   ],
   "background_color": "#ffffff",
-  "theme_color": "#1f72a4",
+  "theme_color": "#f7f8f4",
   "shortcuts": [
     {
       "name": "Agenda",
@@ -21,7 +21,7 @@
       "url": "./#agenda",
       "icons": [
         {
-          "src": "icon-192.png",
+          "src": "icons/ma3e-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -30,22 +30,16 @@
   ],
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "icons/ma3e-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icons/ma3e-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }

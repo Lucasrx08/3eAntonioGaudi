@@ -1,230 +1,974 @@
-'use strict';
-const $=id=>document.getElementById(id);
-const folders={classe:'Vie de classe',orientation:'Orientation',dnb:'DNB',certifications:'Certifications'};
-const sections=['accueil','agenda','documents','enseignant'];
-const backend='https://qafwwsxmhiesbfaydcih.supabase.co';
-const apiKey='sb_publishable_BGl5FFyuBCLYFiS2zBjRLQ_ml4T86VN';
-const source='https://raw.githubusercontent.com/Lucasrx08/3eAntonioGaudi/live-data/';
-let editorial=[],orientationFeed=[];
-let resources=[],events=[],guides={},deposits=[],reminder=null,token='',email='',loadError='';
-let familyKey=sessionStorage.getItem('ma3e_family')||'';
-const invitation=new URLSearchParams(location.hash.slice(1)).get('classe');
-if(invitation){familyKey=invitation;sessionStorage.setItem('ma3e_family',familyKey);history.replaceState(null,'','#accueil');}
-localStorage.removeItem('ma3e_timetable_cache_v1');
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-function node(tag,label){const item=document.createElement(tag);if(label)item.textContent=label;return item;}
-function link(label,url){const a=node('a',label);a.href=url;return a;}
-function safe(url){try{return new URL(url).protocol==='https:';}catch{return false;}}
-function day(value){return new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(value);}
-function format(value,options){return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',...options}).format(new Date(value));}
-function allEvents(){
- const authored=editorial.filter(x=>x.kind==='event').map(x=>({...x,start:x.starts,end:new Date(Date.parse(x.ends)+86400000).toISOString().slice(0,10),allDay:true,important:x.priority}));
- return [...events,...orientationFeed,...authored];
-}
-function upcoming(){const now=new Date();return allEvents().filter(e=>e.allDay?(e.end?e.end>day(now):e.start>=day(now)):new Date(e.end||e.start)>=now).sort((a,b)=>new Date(a.start)-new Date(b.start));}
-function dateRow(e){
- const row=node('div');row.className='row';
- const label=format(e.start,{day:'numeric',month:'short'});
- const end=e.allDay&&e.end?new Date(new Date(e.end)-86400000):null;
- const when=node('time',end&&day(end)>e.start?label+' – '+format(end,{day:'numeric',month:'short'}):label);
- when.dateTime=e.start;const copy=node('span',e.title);
- const extra=[e.allDay?'':format(e.start,{hour:'2-digit',minute:'2-digit'}),e.location].filter(Boolean).join(' · ');
- if(extra)copy.append(node('small',extra));row.append(when,copy);return row;
-}
-function renderDates(){
- const rows=upcoming();
- const priority=rows.find(e=>e.important)||rows.find(e=>['dnb','orientation','stage'].includes(e.category));
- const panel=$('priority');panel.hidden=!priority;panel.replaceChildren();
- if(priority){
-   const days=Math.round((Date.parse(day(new Date(priority.start)))-Date.parse(day(new Date())))/86400000);
-   panel.append(node('small','Prochaine échéance'),node('strong',format(priority.start,{day:'2-digit',month:'short'})),node('h2',priority.title),node('p',days>0?'Dans '+days+' jour'+(days>1?'s':''):'En cours'));
-   panel.append(link('Documents associés →','#documents/'+(priority.category==='dnb'?'dnb':priority.category==='orientation'||priority.category==='stage'?'orientation':'classe')));
- }
- const monthly=$('period').value==='month';$('month-wrap').hidden=!monthly;
- const month=$('month').value||day(new Date()).slice(0,7);
- const filtered=monthly?allEvents().filter(e=>{
-   const start=day(new Date(e.start));
-   const end=e.end?day(new Date(Date.parse(e.end)-(e.allDay?86400000:0))):start;
-   return start.slice(0,7)<=month && end.slice(0,7)>=month;
- }).sort((a,b)=>new Date(a.start)-new Date(b.start)):rows;
- $('calendar').replaceChildren();
- for(const category of ['classe','orientation']){
-   if($('stream').value!=='all'&&$('stream').value!==category)continue;
-   const box=node('article');box.className='calendar-panel '+category;
-   box.append(node('h2',category==='classe'?'Vie de classe':'Orientation'));
-   const list=filtered.filter(e=>(e.category==='orientation')===(category==='orientation'));
-   if(!list.length)box.append(node('p','Aucun événement sur cette période.'));
-   for(const e of list){const detail=node('details');const summary=node('summary');summary.append(dateRow(e));detail.append(summary,node('p',format(e.start,{weekday:'long',day:'numeric',month:'long',year:'numeric'})),link('Voir les documents','#documents/'+(e.category==='dnb'?'dnb':category)));box.append(detail);}
-   $('calendar').append(box);
- }
-}
-function renderReminder(){
- const now=day(new Date());
- const custom=editorial.filter(e=>e.kind==='notice'&&e.starts<=now&&e.ends>=now).sort((a,b)=>Number(b.priority)-Number(a.priority)||b.starts.localeCompare(a.starts))[0];
- const r=custom?{...custom,deadline:format(custom.ends,{day:'numeric',month:'long'}),category:folders[custom.category]}:reminder;const exam=r?.id==='issue-7';
- $('rappel').hidden=!r||(exam&&day(new Date())>'2026-12-04');if(!r)return;
- $('r-title').textContent=r.title;$('r-date').textContent=[r.detail,r.deadline].filter(Boolean).join(' ');
- const actions=$('r-links');actions.replaceChildren();
- if(exam){for(const [label,file] of [['Planning des épreuves','MA3E_Brevet_blanc.pdf'],['Fournitures à prévoir','MA3E_Fournitures_DNB_blanc.pdf']])actions.append(link(label,'documents/'+file));}
- else {const d=deposits.find(d=>d.id===r.document);const a=link(d?.title||'Voir les documents',safe(r.url)?r.url:'#documents/'+categoryOf(r.category));if(d)a.onclick=e=>{e.preventDefault();download(d);};actions.append(a);}
-}
-function categoryOf(label){return Object.keys(folders).find(k=>folders[k]===label)||(label==='Stage'?'orientation':'classe');}
-function route(){const [name,folder]=location.hash.slice(1).split('/');return [name==='ressources'?'documents':sections.includes(name)?name:'accueil',Object.hasOwn(folders,folder)?folder:'classe'];}
-function renderFiles(){
- const folder=route()[1];$('folder-title').textContent=folders[folder];$('folders').replaceChildren();
- for(const [key,label] of Object.entries(folders)){const a=link(label,'#documents/'+key);if(key===folder)a.setAttribute('aria-current','true');$('folders').append(a);}
- const all=[...deposits,...resources.filter(d=>safe(d.url)).map(d=>({...d,category:categoryOf(d.category)}))].sort((a,b)=>String(b.publishedAt).localeCompare(String(a.publishedAt)));
- const query=$('search').value.trim().toLocaleLowerCase('fr');
- const rows=all.filter(d=>d.category===folder&&d.title.toLocaleLowerCase('fr').includes(query));
- if($('sort').value==='alpha')rows.sort((a,b)=>a.title.localeCompare(b.title,'fr'));
- $('folder-title').textContent=folders[folder]+' · '+rows.length;
- function docCard(d){
-   const box=node('article');box.className='doc-card';
-   box.append(node('small',folders[d.category]+(d.publishedAt?' · '+format(d.publishedAt,{day:'numeric',month:'short',year:'numeric'}):'')),node('h3',d.title));
-   if(d.url){const a=link('Consulter ↗',d.url);box.append(a);if(d.url.startsWith(location.origin+location.pathname.replace(/[^/]*$/,''))){const save=link('Télécharger',d.url);save.download='';box.append(save);}}
-   else{const save=node('button','Télécharger');save.onclick=()=>download(d);box.append(save);}
-   return box;
- }
- $('latest').replaceChildren(...all.slice(0,3).map(docCard));
- $('files').replaceChildren(...rows.map(docCard));
- if(!rows.length)$('files').textContent=query?'Aucun résultat.':'Aucun document dans cette rubrique.';
- $('load-state').textContent=loadError;$('guide').replaceChildren();
- const list=folder==='orientation'?['Orientation','Stage']:[folders[folder]];
- for(const key of list){
-   const g=guides[key];if(!g)continue;
-   const box=node('section');box.className='guide-sheet';box.append(node('h2',g.title),node('p',g.intro));
-   const grid=node('div');grid.className='guide-grid';
-   for(const item of g.items){const card=node('article');card.append(node('small',item.meta),node('h3',item.title),node('p',item.text));grid.append(card);}
-   box.append(grid);
-   for(const item of g.links){if(safe(item.url)){const a=link(item.label+' ↗',item.url);box.append(a);}}
-   $('guide').append(box);
- }
-}
-function render(){const [view]=route();for(const id of sections)$(id).hidden=id!==view;for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}renderDates();renderReminder();renderFiles();}
-window.addEventListener('hashchange',()=>{render();scrollTo(0,0);});
-async function json(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();return r.json();}
-async function sync(){
- const optional=json(source+'orientation.json').then(data=>{orientationFeed=data.events.map(e=>({...e,category:'orientation'}));renderDates();}).catch(()=>{});
- for(const prefix of ['./',source]){const [c,r]=await Promise.allSettled([json(prefix+'calendar.json'),json(prefix+'resources.json')]);if(c.status==='fulfilled')events=c.value.events;if(r.status==='fulfilled'){resources=r.value.resources;reminder=r.value.reminder;}render();}
-}
-async function api(path,data){
- const headers={apikey:apiKey,'Content-Type':'application/json'};if(token)headers.Authorization='Bearer '+token;
- const res=await fetch(backend+path,{method:'POST',headers,body:JSON.stringify(data)});
- if(!res.ok)throw Error(String(res.status));return res.json();
-}
-const rpc=(name,args)=>api('/rest/v1/rpc/ma3e_'+name,args);
-async function refreshEditorial(){
- try{editorial=await rpc('editorial',{});render();}catch{}
-}
-async function refreshDocs(){
- if(!familyKey&&!token){deposits=[];renderFiles();return;}
- try{deposits=await rpc('list',{k:familyKey});loadError='';}catch{loadError='Impossible de charger les dépôts. Rouvre le lien de classe ou réessaie dans un instant.';}renderFiles();
-}
-async function download(d){
- try{const raw=await rpc('read',{doc:d.id,k:familyKey});if(!raw)throw Error();
- const blob=new Blob([Uint8Array.from(atob(raw),c=>c.charCodeAt(0))],{type:'application/pdf'});
- const url=URL.createObjectURL(blob);const a=link('',url);a.download=d.title+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
- }catch{$('load-state').textContent='Téléchargement interrompu. Réessaie depuis le lien de classe.';}
-}
-function bind(form,handler){$(form).addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;$('feedback').textContent='';try{await handler(new FormData(e.target));}catch{$('feedback').textContent=form==='upload'?'Publication interrompue. Vérifie ta connexion et reconnecte-toi si nécessaire.':'Connexion impossible. Vérifie ton adresse et ton code.';}finally{button.disabled=false;}});}
-bind('identity',async data=>{email=data.get('email').trim();await api('/auth/v1/otp',{email,create_user:false});$('verify').hidden=false;$('feedback').textContent='Consulte ta messagerie pour obtenir ton code.';});
-let factor='',inventory=[];
-bind('verify',async data=>{
- const session=await api('/auth/v1/verify',{email,token:data.get('code').trim(),type:'email'});
- token=session.access_token;
- if(!await rpc('member',{})){token='';throw Error();}
- const existing=session.user?.factors?.find(f=>f.factor_type==='totp'&&f.status==='verified');
- if(existing){factor=existing.id;$('setup').textContent='';}
- else{const f=await api('/auth/v1/factors',{factor_type:'totp',friendly_name:'MA 3E '+Date.now()});
- factor=f.id;$('setup').textContent='Ajoute cette clé à ton application d’authentification : '+f.totp.secret;}
- $('verify').hidden=$('identity').hidden=true;$('mfa').hidden=false;
-});
-bind('mfa',async data=>{
- const challenge=await api('/auth/v1/factors/'+factor+'/challenge',{});
- const verified=await api('/auth/v1/factors/'+factor+'/verify',{challenge_id:challenge.id,code:data.get('otp').trim()});
- token=verified.access_token;if(!await rpc('teacher',{}))throw Error();
- $('setup').textContent='';$('mfa').reset();$('mfa').hidden=true;$('upload').hidden=false;
- await loadInventory();await refreshDocs();await refreshEditorial();$('editor').hidden=false;fillEditor();
-});
-async function loadInventory(){
- inventory=await rpc('inventory',{});const f=$('upload').elements;
- f.existing.replaceChildren(new Option('Nouveau document',''));
- for(const d of inventory){const state=d.state==='archived'?'Archivé':d.state==='draft'?'Brouillon':new Date(d.publication)>new Date()?'Programmé':'Publié';f.existing.add(new Option(state+' · '+d.title,d.id));}
- $('upload').reset();selectDocument();fillEditor();
-}
-const editor=$('editor').elements;
-for(const [key,label] of Object.entries(folders))editor.category.add(new Option(label,key));
-function fillEditor(){
- editor.item.replaceChildren(new Option('Nouvel élément',''),...editorial.map(d=>new Option(d.title,d.id)));
- editor.document.replaceChildren(new Option('Aucun',''),...inventory.map(d=>new Option(d.title,d.id)));
- selectItem();
-}
-function selectItem(){
- const item=editorial.find(d=>d.id===editor.item.value);
- for(const key of ['title','detail','kind','starts','ends','category','document'])editor[key].value=item?.[key]||({kind:'event',category:'orientation',starts:day(new Date()),ends:day(new Date())}[key]||'');
- editor.priority.checked=Boolean(item?.priority);$('delete-item').hidden=!item;
-}
-editor.item.onchange=selectItem;
-async function saveItem(remove){
- const args={item:editor.item.value||null,remove_item:remove,priority:editor.priority.checked};
- for(const key of ['title','detail','kind','starts','ends','category','document'])args[key]=editor[key].value|| (key==='document'?null:'');
- await rpc('save_item',args);await refreshEditorial();fillEditor();$('feedback').textContent=remove?'Élément supprimé.':'Élément enregistré.';
-}
-bind('editor',()=>saveItem(false));
-$('delete-item').onclick=()=>{if(confirm('Supprimer cet élément ?'))saveItem(true).catch(()=>{$('feedback').textContent='Suppression interrompue.';});};
-function selectDocument(){
- const f=$('upload').elements;const d=inventory.find(item=>item.id===f.existing.value);
- f.title.value=d?.title||'';f.category.value=d?.category||'classe';f.description.value=d?.description||'';f.state.value=d?.state||'draft';
- f.pdf.value='';f.pdf.required=!d;$('remove').hidden=!d;
- const when=new Date(d?.publication||Date.now());f.publication.value=new Date(when-when.getTimezoneOffset()*60000).toISOString().slice(0,16);
-}
-$('upload').elements.existing.onchange=selectDocument;
-$('preview').onclick=()=>{const f=$('upload').elements;if(f.pdf.files[0]){const url=URL.createObjectURL(f.pdf.files[0]);window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}else if(f.existing.value)download({id:f.existing.value,title:f.title.value});};
-$('remove').onclick=async()=>{const f=$('upload').elements;if(!f.existing.value||!confirm('Supprimer définitivement ce PDF ?'))return;
- try{await rpc('edit',{doc:f.existing.value,t:'',c:'',s:'delete',p:null,descr:'',pdf:null});await loadInventory();await refreshDocs();$('feedback').textContent='Document supprimé.';}catch{$('feedback').textContent='Suppression interrompue.';}};
-for(const [value,label] of Object.entries(folders))$('upload').elements.category.add(new Option(label,value));
-$('upload').elements.pdf.onchange=e=>{const file=e.target.files[0];if(file)$('upload').elements.title.value=file.name.replace(/\.pdf$/i,'').replace(/[_-]/g,' ').slice(0,100);};
-bind('upload',async data=>{
- const file=data.get('pdf');if(file.size>5242880){$('feedback').textContent='Choisis un PDF de 5 Mo maximum.';return;}
- const content=file.size?await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);}):null;
- await rpc('edit',{doc:data.get('existing')||null,t:data.get('title').trim(),c:data.get('category'),descr:data.get('description'),s:data.get('state'),p:new Date(data.get('publication')||Date.now()).toISOString(),pdf:content});
- await loadInventory();await refreshDocs();$('feedback').textContent='Document enregistré.';
-});
-$('logout').onclick=async()=>{try{await api('/auth/v1/logout?scope=local',{});}catch{} token='';inventory=[];editorial=[];$('editor').hidden=true;refreshEditorial();$('upload').reset();$('upload').hidden=$('verify').hidden=$('mfa').hidden=true;$('identity').hidden=false;$('verify').reset();$('feedback').textContent='Déconnexion effectuée.';refreshDocs();};
-$('month').value=day(new Date()).slice(0,7);
-for(const id of ['month','period','stream'])$(id).onchange=renderDates;
-$('today').onclick=()=>{$('month').value=day(new Date()).slice(0,7);$('period').value='month';renderDates();};
-$('search').oninput=renderFiles;$('sort').onchange=renderFiles;
-render();sync();refreshDocs();refreshEditorial();json('./guides.json').then(data=>{guides=data;renderFiles();}).catch(()=>{});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDocs();refreshEditorial();sync();}});
-setInterval(()=>{if(!document.hidden){sync();refreshDocs();refreshEditorial();}},300000);
+const $ = id => document.getElementById(id);
+const urls = {
+  backend: 'https://qafwwsxmhiesbfaydcih.supabase.co',
+  site: 'https://lucasrx08.github.io/3eAntonioGaudi/',
+  feed: 'https://raw.githubusercontent.com/Lucasrx08/3eAntonioGaudi/live-data/'
+};
+const apiKey = 'sb_publishable_BGl5FFyuBCLYFiS2zBjRLQ_ml4T86VN';
+const timeZone = 'Europe/Paris';
+const dayMs = 86_400_000;
+const folders = {
+  classe: { title: 'Vie de classe', icon: 'people' },
+  orientation: { title: 'Orientation', icon: 'compass', guides: ['Orientation', 'Stage'] },
+  dnb: { title: 'DNB', icon: 'diploma', guides: ['DNB'] },
+  certifications: { title: 'Certifications', icon: 'badge', guides: ['Certifications'] }
+};
+const views = ['accueil', 'agenda', 'documents', 'enseignant'];
+const shapes = {
+  home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+  calendar: 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16',
+  folder: 'M3 6h7l2 3h9v12H3z',
+  lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  bell: 'M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zm5 3h4',
+  arrow: 'M4 12h15m-6-6 6 6-6 6',
+  left: 'M20 12H5m6-6-6 6 6 6',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  file: 'M5 3h8l6 6v12H5z M13 3v6h6M8 13h8m-8 4h8',
+  people: 'M3 21v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3m2-7a4 4 0 0 1 4 4v3M14 3a4 4 0 0 1 0 8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  compass: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zm-6-4-2 6-6 2 2-6z',
+  diploma: 'M3 7l9-4 9 4-9 4z M6 9v7l6 4 6-4V9m3-2v8',
+  badge: 'M12 2l3 2 4 1 1 4 2 3-2 3-1 4-4 1-3 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1zm-4 10 3 3 5-6',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6',
+  close: 'm6 6 12 12M6 18 18 6'
+};
 
-
-const orientationSteps = [
- ['Découvrir', [
-  ['10 nov. 2026 · 18h30','Réunion d’information','Présentation des filières après la 3e.'],
-  ['19 nov. · 9h–12h','Odyssée des métiers','Parc des expositions de Saint-Lô. Nuit de l’orientation de 17h30 à 20h30.'],
-  ['12–13 fév. 2027','Portes ouvertes','Lycées du Bon Sauveur et de l’Institut. Vendredi 17h–20h, samedi 9h–12h.'],
-  ['15–19 fév.','Stage en entreprise','Une semaine pour découvrir le monde professionnel.'],
-  ['15 mars · ½ journée','Forum des écoles','Rencontre avec les lycées et centres de formation à l’Institut d’Agneaux.'],
-  ['26 mars · après-midi','Forum des métiers','Ateliers avec des professionnels au collège.']
- ]],
- ['Choisir', [
-  ['Nov. 2026 · T1','Premières intentions','La famille renseigne la fiche de liaison. Le conseil de classe donne un premier avis.'],
-  ['Janv. à mai 2027','Mini-stages','Possibilité de découvrir une formation en lycée.'],
-  ['Fév. à avr.','Découvrir les lycées','Portes ouvertes et rendez-vous de préinscription dans les lycées privés sous contrat.'],
-  ['Mars · T2','Vœux d’orientation','Préparation des vœux et avis du conseil de classe.'],
-  ['Fin mai · T3','Choix définitifs','La famille transmet ses choix définitifs au conseil de classe.'],
-  ['Début juin','Décision d’orientation','Décision du conseil et dépôt des dossiers selon la voie choisie.']
- ]]
-];
-const timeline=$('orientation-timeline');
-timeline.append(node('h2','Après la 3e'),node('p','Toute l’année, tu peux parler de ton orientation avec ton professeur principal.'));
-const columns=node('div');columns.className='orientation-columns';
-for(const [title,steps] of orientationSteps){
- const column=node('section');column.append(node('h3',title));
- const items=node('ol');
- for(const [date,name,detail] of steps){const item=node('li');item.append(node('small',date),node('h4',name),node('p',detail));items.append(item);}
- column.append(items);columns.append(column);
+function element(tag, text, className) {
+  const result = document.createElement(tag);
+  if (text) result.textContent = text;
+  if (className) result.className = className;
+  return result;
 }
-timeline.append(columns);
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.7');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', shapes[name]);
+  svg.append(path);
+  return svg;
+}
+function link(text, href, className) {
+  const anchor = element('a', text, className);
+  anchor.href = href;
+  return anchor;
+}
+function external(url) {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+function button(label, handler, className) {
+  const result = element('button', label, className);
+  result.type = 'button';
+  result.addEventListener('click', handler);
+  return result;
+}
+function format(value, options) {
+  return new Intl.DateTimeFormat('fr-FR', { timeZone, ...options }).format(new Date(value));
+}
+function day(value = new Date()) {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return new Intl.DateTimeFormat('fr-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+}
+function shiftDay(value, amount) {
+  return new Date(Date.parse(value) + amount * dayMs).toISOString().slice(0, 10);
+}
+function normalize(text) {
+  return String(text || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
+}
+function category(value) {
+  if (value === 'stage') return 'classe';
+  if (['certification', 'certifications'].includes(value)) return 'certifications';
+  return Object.hasOwn(folders, value) ? value : 'classe';
+}
+function resourceCategory(label) {
+  return Object.entries(folders).find(([, folder]) => folder.title === label)?.[0]
+    || (label === 'Stage' ? 'orientation' : category(label));
+}
+
+let familyKey = '';
+function getSessionValue(key) {
+  try { return sessionStorage.getItem(key) || ''; } catch { return ''; }
+}
+function setSessionValue(key, value) {
+  try { sessionStorage.setItem(key, value); } catch { /* Access still works in this tab. */ }
+}
+
+const initialParams = new URLSearchParams(location.hash.slice(1));
+const mailSession = initialParams.get('type') === 'magiclink' || initialParams.get('type') === 'email'
+  ? initialParams.get('access_token')
+  : null;
+const mailError = initialParams.has('error_code');
+if (mailSession || mailError) history.replaceState(null, '', '#enseignant');
+const invitation = initialParams.get('classe');
+familyKey = invitation || getSessionValue('ma3e_family');
+if (invitation) {
+  setSessionValue('ma3e_family', invitation);
+  history.replaceState(null, '', '#accueil');
+}
+try { localStorage.removeItem('ma3e_timetable_cache_v1'); } catch { /* Optional cleanup. */ }
+
+const data = {
+  feeds: { classe: null, orientation: null },
+  editorial: [],
+  resources: [],
+  deposits: [],
+  guides: {},
+  reminder: null,
+  year: 2026,
+  calendarMessage: '',
+  loadedResources: false
+};
+let token = '';
+let email = '';
+let factor = '';
+let inventory = [];
+let selectedFiles = [];
+
+function route() {
+  const [section, tab] = location.hash.slice(1).split('/');
+  const view = section === 'ressources' ? 'documents' : views.includes(section) ? section : 'accueil';
+  return { view, folder: Object.hasOwn(folders, tab) ? tab : 'classe' };
+}
+
+function events() {
+  const authored = data.editorial.filter(item => item.kind === 'event').map(item => ({
+    ...item, start: item.starts, end: shiftDay(item.ends, 1), allDay: true, important: item.priority
+  }));
+  const groupedOrientation = data.feeds.orientation?.events;
+  const base = data.feeds.classe?.events || [];
+  const combined = [...base, ...(groupedOrientation || []).map(event => ({ ...event, category: 'orientation' })), ...authored];
+  const unique = new Map();
+  for (const event of combined) {
+    const key = [event.category === 'orientation', normalize(event.title), event.start, event.end].join('|');
+    unique.set(key, event);
+  }
+  return [...unique.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+}
+function upcoming(event, now = new Date()) {
+  return event.allDay
+    ? (event.end ? event.end > day(now) : event.start >= day(now))
+    : new Date(event.end || event.start) >= now;
+}
+function important(event) {
+  return Boolean(event.important || event.category === 'dnb');
+}
+function documentList() {
+  return [...data.deposits, ...data.resources.filter(doc => external(doc.url)).map(doc => ({
+    ...doc, category: resourceCategory(doc.category)
+  }))].sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+}
+function associated(event) {
+  return documentList().find(doc => doc.id === event.document);
+}
+function relatedAction(event) {
+  const doc = associated(event);
+  if (doc) return button(doc.title, () => openResource(doc), 'ghost');
+  const folder = category(event.category);
+  if (folder === 'classe' && !event.document) return null;
+  return link(folders[folder].title, '#documents/' + folder, 'text-action');
+}
+
+function renderHome() {
+  const nextEvents = events().filter(event => upcoming(event));
+  const next = nextEvents.find(event => event.important) || nextEvents.find(important) || nextEvents[0];
+  const tile = $('priority');
+  tile.replaceChildren(element('span', 'Prochaine échéance', 'priority-label'));
+  if (next) {
+    const time = element('time', '', 'priority-day');
+    time.dateTime = next.start;
+    const first = day(next.start);
+    const last = next.allDay && next.end ? shiftDay(day(next.end), -1) : first;
+    const firstNumber = format(next.start, { day: 'numeric' });
+    const number = last > first && first.slice(0, 7) === last.slice(0, 7)
+      ? firstNumber + '–' + format(last, { day: 'numeric' })
+      : firstNumber;
+    time.append(element('strong', number), element('span', format(next.start, { month: 'long' })));
+    const days = Math.round((Date.parse(day(next.start)) - Date.parse(day())) / dayMs);
+    const dateInfo = format(next.start, { weekday: 'long' });
+    const countdown = days > 0 ? ' · Dans ' + days + (days === 1 ? ' jour' : ' jours') : days === 0 ? ' · Aujourd’hui' : ' · En cours';
+    tile.append(time, element('h2', next.title), element('p', dateInfo + countdown, 'priority-meta'));
+    const resource = relatedAction(next);
+    if (resource) {
+      if (resource.tagName === 'A') resource.textContent = 'Ressources ' + resource.textContent;
+      tile.append(resource);
+    }
+  } else {
+    tile.append(element('h2', data.feeds.classe ? 'Aucune date à venir' : 'Agenda en cours de chargement'));
+    tile.append(link('Voir l’agenda', '#agenda', 'text-action'));
+  }
+
+  const today = day();
+  const notice = data.editorial.filter(item => item.kind === 'notice' && item.starts <= today && today <= item.ends)
+    .sort((a, b) => Number(b.priority) - Number(a.priority) || b.starts.localeCompare(a.starts))[0]
+    || data.reminder;
+  const exam = notice?.id === 'issue-7';
+  $('rappel').hidden = !notice || Boolean(exam && today > '2026-12-04');
+  if (!$('rappel').hidden) {
+    $('r-title').textContent = exam && next?.category === 'dnb' && day(next.start) === '2026-12-03' ? 'Prépare ton brevet blanc' : notice.title;
+    const finish = notice.kind === 'notice' ? format(notice.ends, { day: 'numeric', month: 'long' }) : '';
+    $('r-date').textContent = [notice.detail, notice.deadline || (finish && 'Jusqu’au ' + finish)].filter(Boolean).join(exam ? ' ' : ' · ');
+    const actions = $('r-links');
+    actions.replaceChildren();
+    const doc = associated(notice);
+    if (doc) {
+      actions.append(button(doc.title, () => openResource(doc), 'ghost'));
+    } else if (exam) {
+      actions.append(link('Planning', 'documents/MA3E_Brevet_blanc.pdf', 'button ghost'), link('Fournitures', 'documents/MA3E_Fournitures_DNB_blanc.pdf', 'button ghost'));
+    } else if (external(notice.url)) {
+      actions.append(link('Voir la ressource', notice.url, 'button ghost'));
+    } else if (notice.category && notice.category !== 'Tous') {
+      actions.append(link('Voir la rubrique', '#documents/' + resourceCategory(notice.category), 'button ghost'));
+    }
+  }
+  $('latest').replaceChildren(...documentList().slice(0, 3).map(doc => documentCard(doc, true)));
+  if (!$('latest').childElementCount) {
+    $('latest').append(element('p', data.loadedResources ? 'Aucun document publié.' : 'Chargement des documents…', 'empty'));
+  }
+}
+
+function eventRow(event, today) {
+  const details = element('details', '', 'event');
+  details.dataset.event = event.id;
+  const first = day(event.start);
+  const last = event.end && event.allDay ? shiftDay(day(event.end), -1) : first;
+  if (first <= today && today <= last) details.setAttribute('aria-current', 'date');
+  if (important(event)) details.dataset.important = 'true';
+  const startDay = format(event.start, { day: 'numeric' });
+  const endDay = format(last, { day: 'numeric' });
+  const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+  const range = last > first && sameMonth;
+  const label = format(event.start, { month: 'short' });
+  const time = element('time');
+  time.dateTime = event.start;
+  time.append(element('strong', range ? startDay + '–' + endDay : startDay, range ? 'range' : ''), element('span', label));
+  const title = element('span', '', 'event-title');
+  const meta = [
+    first <= today && today <= last ? 'Aujourd’hui' : '',
+    event.allDay ? (!sameMonth ? 'Jusqu’au ' + format(last, { day: 'numeric', month: 'long' }) : '') : format(event.start, { hour: 'numeric', minute: '2-digit' }),
+    event.location
+  ].filter(Boolean).join(' · ');
+  title.append(element('span', event.title));
+  if (meta) title.append(element('small', meta));
+  const summary = element('summary');
+  summary.append(time, title);
+  details.append(summary);
+  const info = element('div', '', 'event-info');
+  const startLabel = format(event.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  info.append(element('p', last > first ? startLabel + ' au ' + format(last, { day: 'numeric', month: 'long' }) : startLabel));
+  if (event.detail) info.append(element('p', event.detail));
+  const action = relatedAction(event);
+  if (action) info.append(action);
+  details.append(info);
+  return details;
+}
+
+const orientationReperes = $('orientation-reperes');
+function renderAgenda() {
+  const calendar = $('calendar');
+  const open = new Set([...calendar.querySelectorAll('details[open]')].map(item => item.dataset.event));
+  const month = $('month').value || day().slice(0, 7);
+  const monthly = $('period').value === 'month';
+  const filter = $('stream').querySelector(':checked').value;
+  const today = day();
+  const list = events().filter(event => {
+    if (!monthly) return upcoming(event);
+    const first = day(event.start).slice(0, 7);
+    const last = event.end ? (event.allDay ? shiftDay(day(event.end), -1) : day(event.end)).slice(0, 7) : first;
+    return first <= month && last >= month;
+  });
+  $('month-wrap').hidden = !monthly;
+  $('calendar-status').textContent = data.calendarMessage;
+  calendar.replaceChildren();
+  for (const stream of ['classe', 'orientation']) {
+    if (filter !== 'all' && filter !== stream) continue;
+    const panel = element('section', '', 'calendar-panel ' + stream);
+    const heading = element('h2', stream === 'classe' ? 'Agenda de la classe' : 'Agenda de l’orientation');
+    heading.prepend(icon(stream === 'classe' ? 'calendar' : 'compass'));
+    panel.append(heading);
+    let monthSection;
+    let previousMonth;
+    const agenda = list.filter(event => (event.category === 'orientation') === (stream === 'orientation'));
+    for (const event of agenda) {
+      const eventMonth = monthly ? month : day(event.start).slice(0, 7);
+      if (eventMonth !== previousMonth) {
+        monthSection = element('div', '', 'month-group');
+        monthSection.append(element('h3', format(eventMonth + '-01', { month: 'long', year: 'numeric' }), 'month-label'));
+        panel.append(monthSection);
+        previousMonth = eventMonth;
+      }
+      const row = eventRow(event, today);
+      row.open = open.has(event.id);
+      monthSection.append(row);
+    }
+    if (!agenda.length) panel.append(element('p', monthly ? 'Aucune date ce mois-ci.' : 'Aucune date à venir.', 'empty'));
+    const column = element('div', '', 'agenda-column');
+    column.append(panel);
+    if (stream === 'orientation') column.append(orientationReperes);
+    calendar.append(column);
+  }
+}
+function moveMonth(amount) {
+  const value = $('month').value || day().slice(0, 7);
+  const [year, month] = value.split('-').map(Number);
+  $('month').value = new Date(Date.UTC(year, month - 1 + amount, 1)).toISOString().slice(0, 7);
+  renderAgenda();
+}
+
+function documentCard(doc, recent = false) {
+  const card = element('article', '', 'doc-card');
+  card.dataset.category = doc.category;
+  const pdf = !doc.url || /\.pdf($|[?#])/i.test(doc.url) || doc.type?.toLowerCase() === 'pdf';
+  const titleAction = pdf
+    ? button('', () => openResource(doc), 'doc-main')
+    : link('', doc.url, 'doc-main');
+  if (!pdf) {
+    titleAction.target = '_blank';
+    titleAction.rel = 'noopener noreferrer';
+  }
+  const age = Date.now() - Date.parse(doc.publishedAt);
+  const detail = [folders[doc.category]?.title, !recent && age >= 0 && age < 7 * dayMs ? 'Nouveau' : ''].filter(Boolean).join(' · ');
+  const copy = element('span');
+  copy.append(element('small', detail), element('strong', doc.title));
+  titleAction.append(icon(pdf ? 'file' : 'arrow'), copy);
+  card.append(titleAction);
+  const url = doc.url ? new URL(doc.url) : null;
+  if (!url || (pdf && url.origin === location.origin)) {
+    const take = url ? link('', doc.url, 'ghost button icon-button') : button('', () => downloadResource(doc), 'ghost icon-button');
+    if (url) take.download = '';
+    take.title = 'Télécharger ' + doc.title;
+    take.setAttribute('aria-label', take.title);
+    take.append(icon('download'));
+    card.append(take);
+  }
+  return card;
+}
+
+function renderLibrary() {
+  const selected = route().folder;
+  const all = documentList();
+  const folderBar = $('folders');
+  const focusedFolder = document.activeElement?.dataset.folder;
+  folderBar.replaceChildren();
+  for (const [key, folder] of Object.entries(folders)) {
+    const count = all.filter(doc => doc.category === key).length;
+    const tile = link('', '#documents/' + key, 'folder');
+    tile.dataset.folder = key;
+    if (key === selected) tile.setAttribute('aria-current', 'true');
+    tile.append(icon(folder.icon), element('strong', folder.title), element('small', count + ' document' + (count === 1 ? '' : 's')));
+    folderBar.append(tile);
+  }
+  if (focusedFolder) folderBar.querySelector('[data-folder="' + focusedFolder + '"]')?.focus({ preventScroll: true });
+  $('guide').replaceChildren();
+  for (const guide of (folders[selected].guides || []).map(key => data.guides[key]).filter(Boolean)) {
+    const panel = element('section', '', 'guide-sheet');
+    panel.append(element('h2', guide.title), element('p', guide.intro));
+    const grid = element('div', '', 'guide-grid');
+    for (const item of guide.items || []) {
+      const card = element('article');
+      card.append(element('small', item.meta), element('h3', item.title), element('p', item.text));
+      grid.append(card);
+    }
+    panel.append(grid);
+    const links = element('div', '', 'guide-links');
+    for (const item of (guide.links || []).filter(item => external(item.url))) {
+      links.append(link(item.label + ' ↗', item.url, 'text-action'));
+    }
+    panel.append(links);
+    $('guide').append(panel);
+  }
+  renderFiles();
+}
+
+function renderFiles() {
+  const selected = route().folder;
+  const query = normalize($('search').value.trim());
+  const matches = documentList().filter(doc => doc.category === selected && normalize(doc.title).includes(query));
+  if ($('sort').value === 'alpha') matches.sort((a, b) => a.title.localeCompare(b.title, 'fr'));
+  $('folder-title').textContent = 'Fichiers · ' + folders[selected].title;
+  $('files').replaceChildren(...matches.map(doc => documentCard(doc)));
+  if (!matches.length) {
+    $('files').append(element('p', query ? 'Aucun titre ne correspond à ta recherche.' : 'Aucun fichier à consulter dans cette rubrique.', 'empty'));
+  }
+}
+
+let previewObjectUrl = '';
+let previewId = 0;
+function clearPreview() {
+  previewId += 1;
+  $('resource-frame').removeAttribute('src');
+  if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+  previewObjectUrl = '';
+}
+function previewUrl(url, title) {
+  const full = link('Ouvrir le PDF', url, 'button');
+  full.target = '_blank';
+  full.rel = 'noopener noreferrer';
+  const actions = [full];
+  if (url.startsWith('blob:') || new URL(url).origin === location.origin) {
+    const save = link('Télécharger', url, 'button ghost');
+    save.download = title + '.pdf';
+    actions.push(save);
+  }
+  $('resource-actions').replaceChildren(...actions);
+  $('resource-frame').src = url;
+  $('resource-frame').hidden = false;
+  $('resource-status').textContent = '';
+}
+function pdfBlob(base64) {
+  return new Blob([Uint8Array.from(atob(base64), character => character.charCodeAt(0))], { type: 'application/pdf' });
+}
+async function openResource(doc, file) {
+  clearPreview();
+  const id = previewId;
+  $('resource-title').textContent = doc.title;
+  $('resource-frame').hidden = true;
+  $('resource-actions').replaceChildren();
+  $('resource-status').textContent = 'Chargement de l’aperçu…';
+  if (!$('resource-dialog').open) $('resource-dialog').showModal();
+  try {
+    if (doc.url) {
+      previewUrl(doc.url, doc.title);
+      return;
+    }
+    const blob = file || pdfBlob(await readPdf(doc.id));
+    if (id !== previewId || !$('resource-dialog').open) return;
+    previewObjectUrl = URL.createObjectURL(blob);
+    previewUrl(previewObjectUrl, doc.title);
+  } catch {
+    if (id === previewId) $('resource-status').textContent = 'Aperçu indisponible. Réessaie depuis le lien de classe.';
+  }
+}
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const anchor = link('', url);
+  anchor.download = name;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+async function downloadResource(doc) {
+  try {
+    saveBlob(pdfBlob(await readPdf(doc.id)), doc.title + '.pdf');
+  } catch {
+    $('load-state').textContent = 'Téléchargement indisponible. Réessaie depuis le lien de classe.';
+  }
+}
+
+function render() {
+  const { view } = route();
+  for (const id of views) $(id).hidden = id !== view;
+  for (const anchor of document.querySelectorAll('.masthead a:not(.brand)')) {
+    if (anchor.hash === '#' + view) anchor.setAttribute('aria-current', 'page');
+    else anchor.removeAttribute('aria-current');
+  }
+  $('school-year').textContent = data.year + '–' + (data.year + 1);
+  renderHome();
+  if (view === 'agenda') renderAgenda();
+  if (view === 'documents') renderLibrary();
+}
+
+async function json(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+function mostRecent(current, snapshot, online) {
+  const candidates = [online, snapshot, current].filter(Boolean);
+  return candidates.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+}
+let calendarTask;
+async function syncFeeds() {
+  const request = async url => json(url).catch(() => null);
+  const [live, local, orientation, localOrientation, resources, cachedResources] = await Promise.all([
+    request(urls.feed + 'calendar.json'), request('./calendar.json'),
+    request(urls.feed + 'orientation.json'), request('./orientation.json'),
+    request(urls.feed + 'resources.json'), request('./resources.json')
+  ]);
+  data.feeds.classe = mostRecent(data.feeds.classe, local, live);
+  data.feeds.orientation = mostRecent(data.feeds.orientation, localOrientation, orientation);
+  data.calendarMessage = live ? '' : data.feeds.classe
+    ? 'Dernières dates disponibles · synchronisation momentanément indisponible.'
+    : 'Agenda indisponible. Réessaie dans un instant.';
+  const published = resources || cachedResources;
+  if (published) {
+    data.resources = published.resources || [];
+    data.reminder = published.reminder;
+    data.loadedResources = true;
+  }
+  render();
+  renderSyncStatus();
+}
+function fetchFeeds() {
+  calendarTask ||= syncFeeds().finally(() => { calendarTask = null; });
+  return calendarTask;
+}
+
+async function api(path, payload) {
+  const headers = { apikey: apiKey, 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const response = await fetch(urls.backend + path, {
+    method: payload === undefined ? 'GET' : 'POST',
+    headers,
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+    cache: 'no-store'
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
+}
+function rpc(name, args = {}) {
+  return api('/rest/v1/rpc/ma3e_' + name, args);
+}
+async function readPdf(id) {
+  const pdf = await rpc('read', { k: familyKey, doc: id });
+  if (!pdf) throw new Error('PDF indisponible');
+  return pdf;
+}
+async function refreshEditorial() {
+  const result = await rpc('editorial').catch(() => null);
+  if (Array.isArray(result)) data.editorial = result;
+}
+async function refreshDeposits() {
+  if (!familyKey && !token) {
+    data.deposits = [];
+    return;
+  }
+  try {
+    data.deposits = await rpc('list', { k: familyKey });
+    $('load-state').textContent = '';
+  } catch {
+    $('load-state').textContent = 'Les dépôts réservés sont indisponibles. Rouvre le lien de classe ou réessaie dans un instant.';
+  }
+}
+async function refreshSettings() {
+  const result = await rpc('settings').catch(() => null);
+  if (Number.isInteger(result)) data.year = result;
+  $('year').elements.start.value = data.year;
+}
+async function refreshBackend() {
+  await Promise.all([refreshEditorial(), refreshDeposits(), refreshSettings()]);
+  render();
+}
+
+function submit(id, action, message, errorLabel) {
+  const form = $(id);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const trigger = event.submitter;
+    const status = $(message);
+    if (trigger) trigger.disabled = true;
+    status.textContent = '';
+    try {
+      await action(new FormData(form));
+    } catch {
+      status.textContent = errorLabel;
+    } finally {
+      if (trigger) trigger.disabled = false;
+    }
+  });
+}
+
+async function beginMfa(accessToken) {
+  if (!accessToken) throw new Error('Session absente');
+  token = accessToken;
+  try {
+    if (!await rpc('member')) throw new Error('Accès refusé');
+    if (await rpc('teacher')) {
+      await openAdmin();
+      return;
+    }
+    const user = await api('/auth/v1/user');
+    const existing = user.factors?.find(item => item.factor_type === 'totp' && item.status === 'verified');
+    if (existing) {
+      factor = existing.id;
+      $('setup').textContent = '';
+    } else {
+      const entry = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: 'MA 3E ' + Date.now() });
+      factor = entry.id;
+      $('setup').textContent = 'Ajoute cette clé dans ton application d’authentification : ' + entry.totp.secret;
+    }
+    $('identity').hidden = $('email-help').hidden = true;
+    $('mfa').hidden = false;
+    $('mfa').elements.otp.focus();
+  } catch (error) {
+    token = '';
+    throw error;
+  }
+}
+async function openAdmin() {
+  $('login').hidden = true;
+  $('admin-workspace').hidden = false;
+  $('mfa').reset();
+  $('setup').textContent = '';
+  await Promise.all([refreshBackend(), loadInventory()]);
+  fillEditor();
+  renderSyncStatus();
+}
+
+submit('identity', async payload => {
+  email = String(payload.get('email')).trim();
+  await api('/auth/v1/otp?redirect_to=' + encodeURIComponent(urls.site), { email, create_user: false });
+  $('email-help').hidden = false;
+  $('feedback').textContent = 'Lien de connexion envoyé.';
+}, 'feedback', 'L’envoi a échoué. Vérifie ton adresse ou réessaie dans une minute.');
+
+submit('verify', async payload => {
+  const session = await api('/auth/v1/verify', { email, token: String(payload.get('code')).trim(), type: 'email' });
+  await beginMfa(session.access_token);
+}, 'feedback', 'Code invalide, expiré ou compte non autorisé.');
+
+submit('mail-link', async payload => {
+  const url = new URL(payload.get('url'));
+  if (url.origin !== urls.backend || url.pathname !== '/auth/v1/verify' || url.username || url.password) throw new Error('Lien inattendu');
+  const hash = url.searchParams.get('token');
+  const type = url.searchParams.get('type');
+  if (!hash || !['magiclink', 'email'].includes(type)) throw new Error('Lien invalide');
+  $('mail-link').reset();
+  const session = await api('/auth/v1/verify', { token_hash: hash, type });
+  await beginMfa(session.access_token);
+}, 'feedback', 'Le lien est invalide ou a déjà été utilisé. Demande un nouveau lien et copie-le depuis l’e-mail.');
+
+submit('mfa', async payload => {
+  const challenge = await api('/auth/v1/factors/' + factor + '/challenge', {});
+  const session = await api('/auth/v1/factors/' + factor + '/verify', {
+    challenge_id: challenge.id, code: String(payload.get('otp')).trim()
+  });
+  token = session.access_token;
+  if (!await rpc('teacher')) throw new Error('Accès refusé');
+  await openAdmin();
+}, 'feedback', 'La validation a échoué. Vérifie le code de ton application.');
+
+const upload = $('upload').elements;
+const editor = $('editor').elements;
+const editorSelection = editor.namedItem('item');
+for (const [key, folder] of Object.entries(folders)) {
+  upload.category.add(new Option(folder.title, key));
+  editor.category.add(new Option(folder.title, key));
+}
+async function loadInventory() {
+  inventory = await rpc('inventory');
+  const options = inventory.map(doc => {
+    const state = doc.state === 'archived' ? 'Archivé' : doc.state === 'draft' ? 'Brouillon'
+      : new Date(doc.publication) > new Date() ? 'Programmé' : 'Publié';
+    return new Option(state + ' · ' + doc.title, doc.id);
+  });
+  upload.existing.replaceChildren(new Option('Nouveau document', ''), ...options);
+  selectDocument();
+}
+function selectDocument() {
+  const doc = inventory.find(item => item.id === upload.existing.value);
+  upload.title.value = doc?.title || '';
+  upload.category.value = doc?.category || 'classe';
+  upload.description.value = doc?.description || '';
+  upload.state.value = doc?.state || 'draft';
+  upload.publicApproved.checked = false;
+  const when = new Date(doc?.publication || Date.now());
+  const local = new Date(when.getTime() - when.getTimezoneOffset() * 60_000);
+  upload.publication.value = local.toISOString().slice(0, 16);
+  upload.pdf.value = '';
+  upload.pdf.multiple = !doc;
+  $('remove').hidden = !doc;
+  chooseFiles([]);
+}
+function filenameTitle(file) {
+  return file.name.replace(/\.pdf$/i, '').replace(/[_-]/g, ' ').trim().slice(0, 100);
+}
+function chooseFiles(files) {
+  selectedFiles = Array.from(files);
+  const many = selectedFiles.length > 1 && !upload.existing.value;
+  upload.title.required = !many;
+  $('document-title').hidden = many;
+  if (selectedFiles.length === 1 && !upload.existing.value && !upload.title.value) {
+    upload.title.value = filenameTitle(selectedFiles[0]);
+  }
+  const list = $('selected-pdfs');
+  list.replaceChildren(...selectedFiles.map(file => element('li', file.name)));
+  list.hidden = !selectedFiles.length;
+}
+upload.existing.addEventListener('change', selectDocument);
+upload.pdf.addEventListener('change', () => chooseFiles(upload.pdf.files));
+$('drop-zone').addEventListener('dragover', event => {
+  event.preventDefault();
+  $('drop-zone').classList.add('is-over');
+});
+$('drop-zone').addEventListener('dragleave', () => $('drop-zone').classList.remove('is-over'));
+$('drop-zone').addEventListener('drop', event => {
+  event.preventDefault();
+  $('drop-zone').classList.remove('is-over');
+  upload.pdf.value = '';
+  chooseFiles(event.dataTransfer.files);
+});
+
+function fileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+async function validPdf(file) {
+  return file.size > 4 && file.size <= 5_242_880 && await file.slice(0, 5).text() === '%PDF-';
+}
+
+submit('upload', async payload => {
+  const id = payload.get('existing') || null;
+  const files = selectedFiles;
+  const status = $('upload-status');
+  const publish = payload.get('state') === 'published';
+  if (publish && !payload.has('publicApproved')) {
+    status.textContent = 'Vérifie les fichiers avant de cocher la case de publication.';
+    return;
+  }
+  if ((!files.length && !id) || (files.length > 1 && id)) {
+    status.textContent = id ? 'Choisis un seul PDF pour remplacer le document.' : 'Choisis au moins un PDF.';
+    return;
+  }
+  const failures = [];
+  let stored = 0;
+  for (const file of files.length ? files : [null]) {
+    try {
+      if (file && !await validPdf(file)) throw new Error('PDF invalide');
+      await rpc('edit', {
+        doc: id,
+        t: files.length > 1 ? filenameTitle(file) : String(payload.get('title')).trim(),
+        c: payload.get('category'),
+        descr: payload.get('description'),
+        s: payload.get('state'),
+        p: new Date(payload.get('publication') || Date.now()).toISOString(),
+        pdf: file ? await fileBase64(file) : null
+      });
+      stored += 1;
+    } catch (error) {
+      failures.push({ file, name: file?.name || payload.get('title') });
+    }
+  }
+  if (stored) {
+    await loadInventory();
+    fillEditor();
+    await refreshDeposits();
+    render();
+  }
+  if (failures.length) {
+    chooseFiles(failures.map(item => item.file).filter(Boolean));
+    status.textContent = stored + ' enregistré(s). À vérifier ou réessayer : ' + failures.map(item => item.name).join(', ') + '.';
+  } else {
+    status.textContent = stored > 1 ? stored + ' documents enregistrés.' : 'Document enregistré.';
+  }
+}, 'upload-status', 'L’enregistrement a été interrompu. Recharge la liste avant de réessayer.');
+
+$('preview').addEventListener('click', async () => {
+  const file = selectedFiles[0];
+  const id = upload.existing.value;
+  if (!file && !id) {
+    $('upload-status').textContent = 'Choisis d’abord un PDF.';
+    return;
+  }
+  if (file && !await validPdf(file)) {
+    $('upload-status').textContent = 'Choisis un PDF valide de 5 Mo maximum.';
+    return;
+  }
+  openResource({ id, title: upload.title.value || (file ? filenameTitle(file) : 'Document') }, file);
+});
+$('remove').addEventListener('click', async () => {
+  const id = upload.existing.value;
+  if (!id || !confirm('Supprimer définitivement ce PDF ?')) return;
+  try {
+    await rpc('edit', { doc: id, t: '', c: '', s: 'delete', p: null, descr: '', pdf: null });
+    await loadInventory();
+    fillEditor();
+    await refreshDeposits();
+    render();
+    $('upload-status').textContent = 'Document supprimé.';
+  } catch {
+    $('upload-status').textContent = 'La suppression a échoué.';
+  }
+});
+
+function fillEditor() {
+  const item = editorSelection.value;
+  editorSelection.replaceChildren(new Option('Nouvel élément', ''), ...data.editorial.map(entry => new Option(entry.title, entry.id)));
+  editor.document.replaceChildren(new Option('Aucun', ''), ...inventory.map(doc => new Option(doc.title, doc.id)));
+  editorSelection.value = data.editorial.some(entry => entry.id === item) ? item : '';
+  selectItem();
+}
+function selectItem() {
+  const entry = data.editorial.find(item => item.id === editorSelection.value);
+  const defaults = { kind: 'event', category: 'orientation', starts: day(), ends: day() };
+  for (const key of ['title', 'detail', 'kind', 'starts', 'ends', 'category', 'document']) {
+    editor[key].value = entry?.[key] || defaults[key] || '';
+  }
+  editor.priority.checked = Boolean(entry?.priority);
+  editor.publicApproved.checked = false;
+  $('delete-item').hidden = !entry;
+}
+editorSelection.addEventListener('change', selectItem);
+async function saveItem(remove) {
+  const args = { item: editorSelection.value || null, remove_item: remove, priority: editor.priority.checked };
+  for (const key of ['title', 'detail', 'kind', 'starts', 'ends', 'category', 'document']) {
+    args[key] = editor[key].value || (key === 'document' ? null : '');
+  }
+  await rpc('save_item', args);
+  await refreshEditorial();
+  fillEditor();
+  render();
+  $('editor-status').textContent = remove ? 'Élément supprimé.' : 'Élément enregistré.';
+}
+submit('editor', async () => {
+  if (editor.ends.value < editor.starts.value) {
+    $('editor-status').textContent = 'La date de fin doit suivre le début.';
+    return;
+  }
+  await saveItem(false);
+}, 'editor-status', 'L’enregistrement a échoué.');
+$('delete-item').addEventListener('click', () => {
+  if (confirm('Supprimer cet élément ?')) saveItem(true).catch(() => { $('editor-status').textContent = 'La suppression a échoué.'; });
+});
+$('preview-item').addEventListener('click', () => {
+  $('item-title').textContent = editor.title.value || 'Aperçu';
+  $('item-date').textContent = [editor.starts.value, editor.ends.value]
+    .filter((value, index, dates) => value && dates.indexOf(value) === index)
+    .map(value => format(value, { day: 'numeric', month: 'long', year: 'numeric' })).join(' – ');
+  $('item-detail').textContent = editor.detail.value;
+  $('item-dialog').showModal();
+});
+
+function renderSyncStatus() {
+  const list = $('sync-info');
+  const label = (feed, fallback) => feed?.updatedAt
+    ? format(feed.updatedAt, { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + feed.events.length + ' dates'
+    : fallback;
+  list.replaceChildren(
+    element('dt', 'Classe'), element('dd', label(data.feeds.classe, 'Flux indisponible')),
+    element('dt', 'Orientation'), element('dd', label(data.feeds.orientation, 'Dates du calendrier collectif et ajouts manuels'))
+  );
+}
+$('sync-refresh').addEventListener('click', async event => {
+  event.currentTarget.disabled = true;
+  const control = event.currentTarget;
+  try { await Promise.all([fetchFeeds(), refreshBackend()]); } finally { control.disabled = false; }
+});
+submit('year', async payload => {
+  const start = Number(payload.get('start'));
+  await rpc('set_year', { year_start: start });
+  data.year = start;
+  render();
+  $('year-status').textContent = 'Année scolaire enregistrée.';
+}, 'year-status', 'L’année scolaire n’a pas pu être enregistrée.');
+$('backup').addEventListener('click', async event => {
+  const control = event.currentTarget;
+  const status = $('backup-status');
+  control.disabled = true;
+  status.textContent = 'Préparation de la sauvegarde…';
+  try {
+    const docs = await rpc('inventory');
+    const files = [];
+    for (const doc of docs) files.push({ ...doc, content: await readPdf(doc.id) });
+    const content = { version: 1, schoolYear: data.year, savedAt: new Date().toISOString(), editorial: await rpc('editorial'), documents: files };
+    saveBlob(new Blob([JSON.stringify(content)], { type: 'application/json' }), 'ma3e-' + day() + '.json');
+    status.textContent = 'Sauvegarde téléchargée. Conserve ce fichier dans un espace réservé.';
+  } catch {
+    status.textContent = 'La sauvegarde a échoué. Réessaie après t’être reconnecté.';
+  } finally {
+    control.disabled = false;
+  }
+});
+$('logout').addEventListener('click', async () => {
+  try { await api('/auth/v1/logout?scope=local', {}); } catch { /* This tab releases its access token below. */ }
+  token = '';
+  factor = '';
+  inventory = [];
+  data.editorial = [];
+  $('admin-workspace').hidden = $('mfa').hidden = $('email-help').hidden = true;
+  $('login').hidden = $('identity').hidden = false;
+  $('feedback').textContent = 'Déconnexion effectuée.';
+  await refreshBackend();
+});
+
+for (const target of document.querySelectorAll('[data-icon]')) target.prepend(icon(target.dataset.icon));
+$('legal-open').addEventListener('click', () => $('legal').showModal());
+$('resource-dialog').addEventListener('close', clearPreview);
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  $('content').focus();
+});
+$('month').value = day().slice(0, 7);
+$('month').addEventListener('change', renderAgenda);
+$('period').addEventListener('change', renderAgenda);
+$('stream').addEventListener('change', renderAgenda);
+$('prev-month').addEventListener('click', () => moveMonth(-1));
+$('next-month').addEventListener('click', () => moveMonth(1));
+$('today').addEventListener('click', () => {
+  $('month').value = day().slice(0, 7);
+  $('period').value = 'month';
+  renderAgenda();
+});
+$('search').addEventListener('input', renderFiles);
+$('sort').addEventListener('change', renderFiles);
+let lastView = route().view;
+let lastFolder = route().folder;
+window.addEventListener('hashchange', () => {
+  const current = route();
+  if (current.folder !== lastFolder) $('search').value = '';
+  render();
+  if (lastView !== current.view) {
+    window.scrollTo(0, 0);
+    $(current.view).querySelector('h1').setAttribute('tabindex', '-1');
+    $(current.view).querySelector('h1').focus({ preventScroll: true });
+  }
+  lastView = current.view;
+  lastFolder = current.folder;
+});
+json('./guides.json').then(result => { data.guides = result; render(); }).catch(() => {});
+json('./orientation-reperes.json').then(steps => {
+  const timeline = orientationReperes.querySelector('#orientation-timeline');
+  timeline.append(element('p', 'Toute l’année, tu peux parler de ton orientation avec ton professeur principal.'));
+  const columns = element('div', '', 'orientation-columns');
+  for (const [title, milestones] of steps) {
+    const column = element('section');
+    column.append(element('h3', title));
+    const list = element('ol');
+    for (const [date, name, detail] of milestones) {
+      const row = element('li');
+      row.append(element('small', date), element('h4', name), element('p', detail));
+      list.append(row);
+    }
+    column.append(list);
+    columns.append(column);
+  }
+  timeline.append(columns);
+}).catch(() => { orientationReperes.hidden = true; });
+render();
+fetchFeeds();
+refreshBackend();
+if (mailSession) beginMfa(mailSession).catch(() => { $('feedback').textContent = 'Lien de connexion expiré ou compte non autorisé.'; });
+else if (mailError) $('feedback').textContent = 'Le lien a expiré. Demande un nouveau lien de connexion.';
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    fetchFeeds();
+    refreshBackend();
+  }
+});
+setInterval(() => {
+  if (!document.hidden) {
+    fetchFeeds();
+    refreshBackend();
+  }
+}, 300_000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

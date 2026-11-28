@@ -1,12 +1,174 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f72a4"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>3e Antonio Gaudí · Bon Sauveur</title><link rel="icon" href="favicon.ico"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="classe.css?v=agenda-6"></head>
-<body><header><div class="bar"><a class="brand" href="#accueil"><img src="bs-logo.png" width="42" height="42" alt="Bon Sauveur"><strong>3e Antonio Gaudí</strong></a><nav aria-label="Navigation principale"><a href="#accueil"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg>Accueil</a><a href="#agenda"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 6h18v15H3z M7 3v5m10-5v5M3 11h18"/></svg>Agenda</a><a href="#documents"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 6h7l2 3h9v12H3z"/></svg>Documents</a></nav></div></header>
-<main>
-<section id="accueil"><h1>Ma 3<sup>e</sup><span>.</span></h1><div class="bento"><article id="priority" hidden></article><article id="rappel" hidden><small>À retenir</small><h2 id="r-title"></h2><p id="r-date"></p><div id="r-links"></div></article></div><div class="section-title"><h2>Derniers documents</h2><a href="#documents">Tous les documents →</a></div><div id="latest"></div></section>
-<section id="agenda" hidden><h1>Agenda<span>.</span></h1><div id="orientation-timeline"></div><details class="agenda-calendar"><summary>Calendrier de la classe</summary><div class="agenda-tools"><label>Affichage<select id="period"><option value="next">Prochaines dates</option><option value="month">Par mois</option></select></label><label>Agenda<select id="stream"><option value="all">Tout</option><option value="classe">Vie de classe</option><option value="orientation">Orientation</option></select></label><label id="month-wrap" hidden>Mois<input id="month" type="month"></label><button id="today" type="button">Aujourd’hui</button></div><div id="calendar"></div></details></section>
-<section id="documents" hidden><h1>Documents<span>.</span></h1><div id="folders" aria-label="Rubriques"></div><div class="agenda-tools"><label>Rechercher<input id="search" type="search" placeholder="Titre du document"></label><label>Trier par<select id="sort"><option value="date">Plus récents</option><option value="alpha">Titre A–Z</option></select></label></div><div id="guide"></div><h2 id="folder-title"></h2><div id="files"></div><p id="load-state" role="status"></p></section>
-<section id="enseignant" hidden><h1>Espace enseignant<span>.</span></h1>
-<form id="identity"><label>Adresse e-mail enseignante<input type="email" name="email" autocomplete="email" required></label><button>Recevoir mon code</button></form>
-<form id="verify" hidden><label>Code reçu par e-mail<input name="code" autocomplete="one-time-code" inputmode="numeric" required></label><button>Me connecter</button></form>
-<form id="mfa" hidden><p id="setup"></p><label>Code de ton application d’authentification<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><button>Valider la connexion</button></form>
-<form id="upload" hidden><label>Document<select name="existing"><option value="">Nouveau document</option></select></label><label>Document PDF · 5 Mo maximum<input type="file" name="pdf" accept="application/pdf,.pdf" required></label><label>Titre du document<input name="title" maxlength="100" required></label><label>Rubrique<select name="category"></select></label><label>Description facultative<textarea name="description" maxlength="2000"></textarea></label><label>Publication<select name="state"><option value="draft">Brouillon</option><option value="published">Publié</option><option value="archived">Archivé</option></select></label><label>Date de publication<input type="datetime-local" name="publication"></label><button>Enregistrer</button><button id="preview" type="button" class="secondary">Consulter le PDF</button><button id="remove" type="button" class="secondary" hidden>Supprimer le document</button><button type="button" class="secondary" id="logout">Me déconnecter</button></form><form id="editor" hidden><h2>Échéances et rappels</h2><label>Élément<select name="item"></select></label><label>Type<select name="kind"><option value="event">Événement</option><option value="notice">À retenir</option></select></label><label>Titre<input name="title" maxlength="140" required></label><label>Message<textarea name="detail" maxlength="1200"></textarea></label><label>Début<input name="starts" type="date" required></label><label>Fin incluse<input name="ends" type="date" required></label><label>Rubrique<select name="category"></select></label><label>Document associé<select name="document"></select></label><label><span><input name="priority" type="checkbox"> Prioritaire sur l’accueil</span></label><button>Enregistrer</button><button id="delete-item" type="button" class="secondary" hidden>Supprimer cet élément</button></form><p id="feedback" role="status"></p></section>
-</main><footer><span>Le Bon Sauveur · Saint-Lô</span><a href="#enseignant">Espace enseignant</a><details><summary>Confidentialité</summary><p>Ce portail de la 3e Antonio Gaudí diffuse les informations collectives du Bon Sauveur à Saint-Lô. Pour toute demande individuelle, contacte ton professeur principal sur ÉcoleDirecte.</p><p>GitHub Pages héberge le site. Supabase gère la connexion enseignant et les dépôts. Le lien de classe donne accès aux documents réservés aux familles. La clé de consultation est conservée dans la session du navigateur.</p></details></footer><script defer src="classe.js?v=agenda-6"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>MA 3E — Antonio Gaudí</title>
+  <link rel="icon" href="icons/ma3e-192.png">
+  <link rel="apple-touch-icon" href="icons/ma3e-192.png">
+  <link rel="manifest" href="manifest.webmanifest?v=experience">
+  <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="classe.css?v=experience">
+  <script type="module" src="classe.js?v=experience"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+  <header class="masthead">
+    <div class="shell bar">
+      <a class="brand" href="#accueil"><img src="bs-logo.png" width="40" height="40" alt=""><span><strong>MA 3E<span>.</span></strong><small>Antonio Gaudí</small></span></a>
+      <nav aria-label="Navigation principale">
+        <a href="#accueil" data-icon="home" aria-current="page">Accueil</a>
+        <a href="#agenda" data-icon="calendar">Agenda</a>
+        <a href="#documents" data-icon="folder">Documents</a>
+      </nav>
+      <a class="teacher-link" href="#enseignant" data-icon="lock" aria-label="Espace enseignant" title="Espace enseignant"></a>
+    </div>
+  </header>
+  <main class="shell" id="content" tabindex="-1">
+    <section id="accueil" aria-labelledby="home-title">
+      <div class="page-heading home-heading"><h1 id="home-title">Ma 3<sup>e</sup><span>.</span></h1><p id="school-year">2026–2027</p></div>
+      <div class="home-grid">
+        <article id="priority" class="priority"><p role="status">Chargement de la prochaine échéance…</p></article>
+        <article id="rappel" class="notice" hidden>
+          <span class="notice-label" data-icon="bell">À retenir</span>
+          <h2 id="r-title"></h2><p id="r-date"></p><div id="r-links" class="notice-links"></div>
+        </article>
+      </div>
+      <div class="section-head"><h2>Derniers documents</h2><a href="#documents" class="text-action" data-icon="arrow">Tous les documents</a></div>
+      <div id="latest" class="latest-list" aria-live="polite"></div>
+    </section>
+    <section id="agenda" hidden aria-labelledby="agenda-title">
+      <div class="page-heading"><h1 id="agenda-title">Agenda<span>.</span></h1></div>
+      <div class="filterbar">
+        <fieldset class="segment" id="stream" aria-label="Agenda à afficher">
+          <label><input type="radio" name="stream" value="all" checked><span>Tout</span></label>
+          <label><input type="radio" name="stream" value="classe"><span>Classe</span></label>
+          <label><input type="radio" name="stream" value="orientation"><span>Orientation</span></label>
+        </fieldset>
+        <div class="calendar-view">
+          <label class="sr-only" for="period">Affichage</label><select id="period"><option value="next">Prochaines dates</option><option value="month">Par mois</option></select>
+          <button type="button" class="ghost" id="today">Aujourd’hui</button>
+        </div>
+      </div>
+      <div class="month-control" id="month-wrap" hidden>
+        <button type="button" class="ghost icon-button" id="prev-month" data-icon="left" aria-label="Mois précédent"></button>
+        <label class="sr-only" for="month">Choisir un mois</label><input type="month" id="month" required>
+        <button type="button" class="ghost icon-button" id="next-month" data-icon="arrow" aria-label="Mois suivant"></button>
+      </div>
+      <p class="status" id="calendar-status" role="status"></p>
+      <div id="calendar" class="calendar-grid"></div>
+      <details id="orientation-reperes" class="repere-details">
+        <summary>Après la 3e · Découvrir et choisir</summary>
+        <div id="orientation-timeline"></div>
+      </details>
+    </section>
+    <section id="documents" hidden aria-labelledby="documents-title">
+      <div class="page-heading"><h1 id="documents-title">Documents<span>.</span></h1></div>
+      <div id="folders" class="folders" aria-label="Rubriques"></div>
+      <div id="guide"></div>
+      <div class="section-head library-head"><h2 id="folder-title">Vie de classe</h2></div>
+      <div class="filterbar">
+        <label class="search-input" data-icon="search"><span class="sr-only">Rechercher un document</span><input id="search" type="search" placeholder="Rechercher dans la rubrique"></label>
+        <label><span class="sr-only">Trier les documents</span><select id="sort"><option value="date">Plus récents</option><option value="alpha">Titre A–Z</option></select></label>
+      </div>
+      <div id="files" class="file-list" aria-live="polite"></div>
+      <p id="load-state" class="status" role="status"></p>
+    </section>
+    <section id="enseignant" hidden aria-labelledby="teacher-title">
+      <div class="page-heading"><h1 id="teacher-title">Espace enseignant<span>.</span></h1></div>
+      <p id="feedback" class="status" role="status"></p>
+      <div id="login" class="admin-panel login-panel">
+        <form id="identity">
+          <label>Adresse e-mail<input type="email" name="email" autocomplete="email" required></label>
+          <button>Recevoir le lien de connexion</button>
+        </form>
+        <div id="email-help" hidden>
+          <p>Ouvre le lien du dernier e-mail de connexion reçu.</p>
+          <details><summary>Le lien ouvre une autre page</summary>
+            <form id="mail-link"><p>Demande un nouveau lien, puis copie l’adresse du bouton reçu sans l’ouvrir.</p><label>Lien du dernier e-mail<input type="url" name="url" autocomplete="off" required></label><button>Continuer ici</button></form>
+          </details>
+          <details><summary>Ton e-mail contient un code</summary>
+            <form id="verify"><label>Code par e-mail<input name="code" autocomplete="one-time-code" inputmode="numeric" required></label><button>Vérifier le code</button></form>
+          </details>
+        </div>
+        <form id="mfa" hidden>
+          <p id="setup"></p>
+          <label>Code de ton application d’authentification<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+          <button>Valider la connexion</button>
+        </form>
+      </div>
+      <div id="admin-workspace" hidden>
+        <div class="admin-actions"><button type="button" class="ghost" id="logout">Me déconnecter</button></div>
+        <div class="admin-grid">
+          <div class="admin-panel">
+            <h2>Documents</h2>
+            <form id="upload">
+              <label>Document à modifier<select name="existing"><option value="">Nouveau document</option></select></label>
+              <label class="drop-zone" id="drop-zone" for="pdf"><strong>Choisir ou déposer des PDF</strong><span>5 Mo maximum par fichier</span><input id="pdf" type="file" name="pdf" accept=".pdf,application/pdf" multiple></label>
+              <ul id="selected-pdfs" class="selected-pdfs" hidden></ul>
+              <label id="document-title">Titre<input name="title" maxlength="100" required></label>
+              <label>Rubrique<select name="category"></select></label>
+              <label>Description facultative<textarea name="description" maxlength="2000"></textarea></label>
+              <label>État<select name="state"><option value="draft">Brouillon</option><option value="published">Publié</option><option value="archived">Archivé</option></select></label>
+              <label>Date de publication<input type="datetime-local" name="publication"></label>
+              <label class="checkbox"><input type="checkbox" name="publicApproved"> J’ai vérifié le contenu et les métadonnées des fichiers à publier.</label>
+              <div class="form-actions"><button>Enregistrer</button><button id="preview" type="button" class="ghost">Aperçu</button><button id="remove" type="button" class="ghost" hidden>Supprimer</button></div>
+              <p id="upload-status" class="status" role="status"></p>
+            </form>
+          </div>
+          <div class="admin-panel">
+            <h2>Échéances et rappels</h2>
+            <form id="editor">
+              <label>Élément<select name="item"></select></label>
+              <label>Type<select name="kind"><option value="event">Événement</option><option value="notice">À retenir</option></select></label>
+              <label>Titre<input name="title" maxlength="140" required></label>
+              <label>Message<textarea name="detail" maxlength="1200"></textarea></label>
+              <div class="form-pair"><label>Début<input name="starts" type="date" required></label><label>Fin incluse<input name="ends" type="date" required></label></div>
+              <label>Rubrique<select name="category"></select></label>
+              <label>Document associé<select name="document"></select></label>
+              <label class="checkbox"><input name="priority" type="checkbox"> Prioritaire sur l’accueil</label>
+              <label class="checkbox"><input name="publicApproved" type="checkbox" required> J’ai vérifié que l’information est collective.</label>
+              <div class="form-actions"><button>Enregistrer</button><button type="button" class="ghost" id="preview-item">Aperçu</button><button type="button" id="delete-item" class="ghost" hidden>Supprimer</button></div>
+              <p id="editor-status" class="status" role="status"></p>
+            </form>
+          </div>
+          <div class="admin-panel">
+            <h2>Synchronisation des agendas</h2>
+            <dl id="sync-info"></dl>
+            <button type="button" class="ghost" id="sync-refresh">Recharger les dates publiées</button>
+          </div>
+          <div class="admin-panel">
+            <h2>Année scolaire</h2>
+            <form id="year"><label>Première année<input name="start" type="number" min="2020" max="2099" required></label><button>Enregistrer l’année</button><p id="year-status" class="status" role="status"></p></form>
+            <p><button type="button" class="ghost" id="backup">Exporter les données et les PDF</button></p>
+            <p id="backup-status" class="status" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span><strong>L. RIGAUX</strong><small>Le Bon Sauveur · Saint-Lô</small></span>
+    <button class="ghost" type="button" id="legal-open">Mentions et confidentialité</button>
+  </footer>
+  <dialog id="resource-dialog" class="modal">
+    <div class="modal-head"><h2 id="resource-title">Document</h2><form method="dialog"><button class="ghost icon-button" data-icon="close" aria-label="Fermer"></button></form></div>
+    <p id="resource-status" class="status" role="status"></p>
+    <iframe id="resource-frame" title="Aperçu du PDF" hidden></iframe>
+    <div id="resource-actions" class="form-actions"></div>
+  </dialog>
+  <dialog id="item-dialog" class="modal">
+    <div class="modal-head"><h2 id="item-title">Aperçu</h2><form method="dialog"><button class="ghost icon-button" data-icon="close" aria-label="Fermer"></button></form></div>
+    <p id="item-date"></p><p id="item-detail"></p>
+  </dialog>
+  <dialog id="legal" class="modal">
+    <div class="modal-head"><h2>Mentions et confidentialité</h2><form method="dialog"><button class="ghost icon-button" data-icon="close" aria-label="Fermer"></button></form></div>
+    <p>Portail d’information collective de la 3e Antonio Gaudí, édité par L. Rigaux, professeur principal au Bon Sauveur à Saint-Lô.</p>
+    <p>GitHub Pages héberge les pages et les ressources publiques. Supabase héberge le dépôt réservé et gère la connexion de l’enseignant. Le lien de classe ouvre les documents réservés aux familles. L’accès est conservé pendant la session du navigateur.</p>
+    <p>Les communications individuelles et les demandes relatives aux données passent par l’établissement, via ÉcoleDirecte.</p>
+  </dialog>
+</body>
+</html>
