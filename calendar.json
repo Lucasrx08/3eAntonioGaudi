@@ -2,18 +2,10 @@
   "version": 2,
   "source": "Apple Calendar",
   "status": "ready",
-  "eventCount": 21,
-  "updatedAt": "2026-11-28T08:19:50.301Z",
+  "eventCount": 20,
+  "updatedAt": "2026-11-28T12:52:22.868Z",
   "timeZone": "Europe/Paris",
   "events": [
-    {
-      "id": "35d1b4ce22691026",
-      "title": "Cross de l'établissement",
-      "start": "2026-10-14T06:00:00.000Z",
-      "end": "2026-10-14T10:00:00.000Z",
-      "allDay": false,
-      "category": "sport"
-    },
     {
       "id": "0667b3d0db338a38",
       "title": "Réunion d’orientation pour les parents d’élèves de 3e",
