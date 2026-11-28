@@ -135,3 +135,39 @@ footer details {max-width:100%;margin:0}
 footer details[open] {flex-basis:100%}
 #editor {margin-top:22px}
 @media(max-width:390px){nav a {gap:3px;font-size:.9rem}nav svg{width:16px}}
+
+/* Composition éditoriale de l’accueil. */
+body {background:#fff}
+header {border-bottom:0;box-shadow:0 1px 0 #19370320}
+nav a {border-radius:100px}
+main {padding-top:clamp(22px,4vw,55px)}
+h1 {font-size:clamp(56px,10vw,132px);font-weight:900;line-height:.88;letter-spacing:-.085em;margin-bottom:clamp(22px,4vw,46px)}
+#agenda h1,#documents h1,#enseignant h1 {font-size:clamp(44px,8vw,90px)}
+.bento {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px}
+#priority,#rappel {position:relative;isolation:isolate;overflow:hidden;border-radius:30px}
+#priority {min-height:290px;background:#8cbe1b}
+#priority::after {content:"";position:absolute;z-index:-1;width:76%;aspect-ratio:1;right:-33%;bottom:-37%;border-radius:50%;border:clamp(18px,4vw,53px) solid #ffffff54;box-shadow:0 0 0 22px #ffffff2c}
+#priority strong {font-size:clamp(58px,9vw,114px);letter-spacing:-.09em;line-height:.94}
+#priority h2 {font-weight:850}
+#priority a {display:inline-block;background:white;padding:10px 16px;border-radius:100px;text-decoration:none}
+#rappel {background:#fff2e6;border:none;border-top:8px solid #e87920}
+#rappel h2 {font-size:clamp(30px,4.5vw,54px);font-weight:900;letter-spacing:-.065em}
+#r-links {display:grid;justify-items:stretch}
+#r-links a,#r-links a:first-child {justify-content:space-between;border:0;border-radius:12px}
+#r-links a::after {content:"↗";margin-left:12px}
+.section-title {margin:clamp(24px,4vw,42px) 0 13px}
+.section-title h2 {font-weight:850}
+#latest {grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:12px}
+.doc-card {border-radius:22px;padding:22px;background:#f3f7ec}
+.doc-card:first-child {background:#1f72a4;color:white;border-color:transparent}
+.doc-card:first-child :is(a,small) {color:white}
+.doc-card:nth-child(2) {background:#edf6fc}
+.doc-card h3 {font-size:clamp(18px,2vw,24px);letter-spacing:-.035em}
+#folders a {border-radius:18px;background:#f3f7ec;min-height:64px;display:grid;place-items:center}
+#folders [aria-current] {background:#8cbe1b}
+@media(max-width:680px){
+ .bento,#latest {grid-template-columns:minmax(0,1fr)}
+ #priority {min-height:0}
+ #priority,#rappel {border-radius:22px}
+ #latest .doc-card {padding:16px}
+}
