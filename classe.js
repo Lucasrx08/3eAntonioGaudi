@@ -90,7 +90,15 @@ function renderFiles(){
  if(!rows.length)$('files').textContent=query?'Aucun résultat.':'Aucun document dans cette rubrique.';
  $('load-state').textContent=loadError;$('guide').replaceChildren();
  const list=folder==='orientation'?['Orientation','Stage']:[folders[folder]];
- for(const key of list){const g=guides[key];if(!g)continue;const box=node('details');box.append(node('summary',g.title),node('p',g.intro));for(const item of g.items){box.append(node('h3',item.title),node('p',item.text));}for(const item of g.links){if(safe(item.url)){const p=node('p');p.append(link(item.label,item.url));box.append(p);}}$('guide').append(box);}
+ for(const key of list){
+   const g=guides[key];if(!g)continue;
+   const box=node('section');box.className='guide-sheet';box.append(node('h2',g.title),node('p',g.intro));
+   const grid=node('div');grid.className='guide-grid';
+   for(const item of g.items){const card=node('article');card.append(node('small',item.meta),node('h3',item.title),node('p',item.text));grid.append(card);}
+   box.append(grid);
+   for(const item of g.links){if(safe(item.url)){const a=link(item.label+' ↗',item.url);box.append(a);}}
+   $('guide').append(box);
+ }
 }
 function render(){const [view]=route();for(const id of sections)$(id).hidden=id!==view;for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}renderDates();renderReminder();renderFiles();}
 window.addEventListener('hashchange',()=>{render();scrollTo(0,0);});
@@ -190,3 +198,33 @@ $('search').oninput=renderFiles;$('sort').onchange=renderFiles;
 render();sync();refreshDocs();refreshEditorial();json('./guides.json').then(data=>{guides=data;renderFiles();}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDocs();refreshEditorial();sync();}});
 setInterval(()=>{if(!document.hidden){sync();refreshDocs();refreshEditorial();}},300000);
+
+
+const orientationSteps = [
+ ['Découvrir', [
+  ['10 nov. 2026 · 18h30','Réunion d’information','Présentation des filières après la 3e.'],
+  ['19 nov. · 9h–12h','Odyssée des métiers','Parc des expositions de Saint-Lô. Nuit de l’orientation de 17h30 à 20h30.'],
+  ['12–13 fév. 2027','Portes ouvertes','Lycées du Bon Sauveur et de l’Institut. Vendredi 17h–20h, samedi 9h–12h.'],
+  ['15–19 fév.','Stage en entreprise','Une semaine pour découvrir le monde professionnel.'],
+  ['15 mars · ½ journée','Forum des écoles','Rencontre avec les lycées et centres de formation à l’Institut d’Agneaux.'],
+  ['26 mars · après-midi','Forum des métiers','Ateliers avec des professionnels au collège.']
+ ]],
+ ['Choisir', [
+  ['Nov. 2026 · T1','Premières intentions','La famille renseigne la fiche de liaison. Le conseil de classe donne un premier avis.'],
+  ['Janv. à mai 2027','Mini-stages','Possibilité de découvrir une formation en lycée.'],
+  ['Fév. à avr.','Découvrir les lycées','Portes ouvertes et rendez-vous de préinscription dans les lycées privés sous contrat.'],
+  ['Mars · T2','Vœux d’orientation','Préparation des vœux et avis du conseil de classe.'],
+  ['Fin mai · T3','Choix définitifs','La famille transmet ses choix définitifs au conseil de classe.'],
+  ['Début juin','Décision d’orientation','Décision du conseil et dépôt des dossiers selon la voie choisie.']
+ ]]
+];
+const timeline=$('orientation-timeline');
+timeline.append(node('h2','Après la 3e'),node('p','Toute l’année, tu peux parler de ton orientation avec ton professeur principal.'));
+const columns=node('div');columns.className='orientation-columns';
+for(const [title,steps] of orientationSteps){
+ const column=node('section');column.append(node('h3',title));
+ const items=node('ol');
+ for(const [date,name,detail] of steps){const item=node('li');item.append(node('small',date),node('h4',name),node('p',detail));items.append(item);}
+ column.append(items);columns.append(column);
+}
+timeline.append(columns);

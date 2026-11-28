@@ -171,3 +171,24 @@ h1 {font-size:clamp(56px,10vw,132px);font-weight:900;line-height:.88;letter-spac
  #priority,#rappel {border-radius:22px}
  #latest .doc-card {padding:16px}
 }
+
+#orientation-timeline {background:#f6f9f4;border-radius:24px;padding:clamp(16px,4vw,42px)}
+#orientation-timeline>h2 {font-size:clamp(34px,6vw,64px);color:#174e72}
+#orientation-timeline>p {margin:14px 0 22px;padding:10px 14px;background:#e9f3d2;border-radius:8px}
+.orientation-columns,.guide-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,36px)}
+.orientation-columns h3 {margin:0;padding:10px 16px;background:#174e72;color:white;border-radius:10px;font-size:clamp(18px,3vw,25px)}
+.orientation-columns section+section h3 {background:var(--vert);color:var(--encre)}
+.orientation-columns ol {list-style:none;margin:18px 0 0 6px;padding-left:15px;border-left:2px solid var(--azur)}
+.orientation-columns section+section ol {border-color:#76a221}
+.orientation-columns li {position:relative;margin-bottom:18px}
+.orientation-columns li::before {content:"";position:absolute;left:-22px;top:7px;width:10px;height:10px;border:2px solid var(--bleu);border-radius:50%;background:white}
+.orientation-columns section+section li::before {border-color:#76a221}
+.orientation-columns h4,.guide-grid h3 {margin:2px 0;color:#174e72;font-size:clamp(16px,2vw,21px);line-height:1.15}
+.orientation-columns small,.guide-grid small {color:#174e72;font-weight:800}
+.orientation-columns p {font-size:.92rem;overflow-wrap:anywhere}
+.guide-sheet {margin-top:20px;padding:clamp(16px,3vw,28px);background:#f6f9f4;border-radius:20px;border-top:5px solid var(--vert)}
+.guide-sheet>p {margin-top:8px}
+.guide-grid {gap:10px;margin:16px 0}
+.guide-grid article {background:white;border:1px solid var(--ligne);padding:14px;border-radius:12px}
+.guide-sheet>a {display:inline-flex;margin:6px 14px 3px 0}
+@media(max-width:480px){.guide-grid {grid-template-columns:1fr}.orientation-columns ol {padding-left:9px}.orientation-columns li::before {left:-16px}.orientation-columns h3{padding:8px}}
