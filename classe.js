@@ -9,12 +9,14 @@ const timeZone = 'Europe/Paris';
 const dayMs = 86_400_000;
 const folders = {
   classe: { title: 'Vie de classe', icon: 'people' },
-  orientation: { title: 'Orientation', icon: 'compass', guides: ['Orientation', 'Stage'] },
+  orientation: { title: 'Orientation', icon: 'compass', guides: ['Orientation'] },
+  stage: { title: 'Stage', icon: 'briefcase', guides: ['Stage'] },
   dnb: { title: 'DNB', icon: 'diploma', guides: ['DNB'] },
   certifications: { title: 'Certifications', icon: 'badge', guides: ['Certifications'] }
 };
 const views = ['accueil', 'agenda', 'documents', 'enseignant'];
 const shapes = {
+  briefcase: 'M3 7h18v13H3z M8 7V4h8v3M3 12h18m-11 0v3h4v-3',
   home: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   calendar: 'M4 6h16v15H4z M8 3v6m8-6v6M4 11h16',
   folder: 'M3 6h7l2 3h9v12H3z',
@@ -85,13 +87,12 @@ function normalize(text) {
   return String(text || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr');
 }
 function category(value) {
-  if (value === 'stage') return 'classe';
   if (['certification', 'certifications'].includes(value)) return 'certifications';
   return Object.hasOwn(folders, value) ? value : 'classe';
 }
 function resourceCategory(label) {
   return Object.entries(folders).find(([, folder]) => folder.title === label)?.[0]
-    || (label === 'Stage' ? 'orientation' : category(label));
+    || category(label);
 }
 
 let familyKey = '';
@@ -237,7 +238,12 @@ function renderHome() {
 }
 
 function eventRow(event, today) {
-  const details = element('details', '', 'event');
+  const docs = documentList().filter(doc =>
+    doc.id === event.document ||
+    (event.category === 'stage' && doc.id === 'issue-2') ||
+    (event.category === 'dnb' && day(event.start) === '2026-12-03' && ['issue-5', 'issue-6'].includes(doc.id))
+  );
+  const details = element(docs.length ? 'details' : 'div', '', 'event');
   details.dataset.event = event.id;
   const first = day(event.start);
   const last = event.end && event.allDay ? shiftDay(day(event.end), -1) : first;
@@ -259,16 +265,19 @@ function eventRow(event, today) {
   ].filter(Boolean).join(' · ');
   title.append(element('span', event.title));
   if (meta) title.append(element('small', meta));
-  const summary = element('summary');
-  summary.append(time, title);
-  details.append(summary);
-  const info = element('div', '', 'event-info');
-  const startLabel = format(event.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  info.append(element('p', last > first ? startLabel + ' au ' + format(last, { day: 'numeric', month: 'long' }) : startLabel));
-  if (event.detail) info.append(element('p', event.detail));
-  const action = relatedAction(event);
-  if (action) info.append(action);
-  details.append(info);
+  if (!docs.length && event.detail) title.append(element('small', event.detail));
+  const row = element(docs.length ? 'summary' : 'div', '', 'event-row');
+  row.append(time, title);
+  details.append(row);
+  if (docs.length) {
+    const info = element('div', '', 'event-info');
+    if (event.detail) info.append(element('p', event.detail));
+    for (const doc of docs) {
+      const action = doc.url ? link(doc.title, doc.url, 'text-action') : button(doc.title, () => openResource(doc), 'ghost');
+      info.append(action);
+    }
+    details.append(info);
+  }
   return details;
 }
 
@@ -307,7 +316,7 @@ function renderAgenda() {
         previousMonth = eventMonth;
       }
       const row = eventRow(event, today);
-      row.open = open.has(event.id);
+      if (row.tagName === 'DETAILS') row.open = open.has(event.id);
       monthSection.append(row);
     }
     if (!agenda.length) panel.append(element('p', monthly ? 'Aucune date ce mois-ci.' : 'Aucune date à venir.', 'empty'));
@@ -379,12 +388,33 @@ function renderLibrary() {
       grid.append(card);
     }
     panel.append(grid);
-    const links = element('div', '', 'guide-links');
-    for (const item of (guide.links || []).filter(item => external(item.url))) {
-      links.append(link(item.label + ' ↗', item.url, 'text-action'));
+    const links = (guide.links || []).filter(item =>
+      external(item.url) && !all.some(doc => doc.category === selected && doc.url === item.url)
+    );
+    const layout = element('div', '', 'guide-layout');
+    layout.dataset.folder = selected;
+    layout.append(panel);
+    if (links.length) {
+      const menu = element('aside', '', 'guide-menu');
+      const groups = [
+        ['S’entraîner', links.filter(item => /entraîner/i.test(item.label))],
+        ['Ressources pour le stage', selected === 'stage' ? links : []],
+        ['Plus d’informations', selected === 'stage' ? [] : links.filter(item => !/entraîner/i.test(item.label))]
+      ];
+      for (const [heading, items] of groups) {
+        if (!items.length) continue;
+        menu.append(element('h3', heading));
+        const list = element('ul');
+        for (const item of items) {
+          const entry = element('li');
+          entry.append(link(item.label + ' ↗', item.url, 'text-action'));
+          list.append(entry);
+        }
+        menu.append(list);
+      }
+      layout.append(menu);
     }
-    panel.append(links);
-    $('guide').append(panel);
+    $('guide').append(layout);
   }
   renderFiles();
 }

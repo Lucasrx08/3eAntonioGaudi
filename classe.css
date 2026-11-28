@@ -228,3 +228,24 @@ textarea { resize: vertical; min-height: 65px; }
 @media (prefers-reduced-motion:no-preference) {
   .folder,.doc-card, .ghost, nav a { transition: background-color .16s, border-color .16s, box-shadow .16s; }
 }
+
+.event > .event-row { min-height:60px; display:grid; grid-template-columns:3rem minmax(0,1fr); gap:.65rem; align-items:center; padding:.45rem 0; font-weight:700; }
+.event > summary.event-row { grid-template-columns:3rem minmax(0,1fr) auto; }
+.event-info { display:grid; gap:.4rem; }
+.guide-layout { --guide-paper:#e9f2dc; --guide-card:#f7faef; --guide-line:#c7dbb7; --guide-ink:#254125; display:grid; gap:1rem; margin-top:1rem; }
+.guide-layout[data-folder="orientation"] { --guide-paper:#dfedf7; --guide-card:#f2f8fc; --guide-line:#bad6e9; --guide-ink:#184469; }
+.guide-layout[data-folder="stage"] { --guide-paper:#deefe5; --guide-card:#f1faf4; --guide-line:#bbdccc; --guide-ink:#154d3b; }
+.guide-layout[data-folder="certifications"] { --guide-paper:#e4eef1; --guide-card:#f1f8fa; --guide-line:#c1dce2; --guide-ink:#194652; }
+.guide-layout .guide-sheet { margin:0; background:var(--guide-paper); border-color:var(--guide-line); }
+.guide-layout .guide-sheet h2,.guide-layout .guide-grid small { color:var(--guide-ink); }
+.guide-layout .guide-grid article { background:var(--guide-card); border-color:var(--guide-line); }
+.guide-menu { min-width:0; padding:1.1rem; background:var(--guide-ink); color:#fff; border-radius:1rem; align-self:start; }
+.guide-menu h3:not(:first-child) { margin-top:1.1rem; }
+.guide-menu ul { margin:.45rem 0 0; padding:0; list-style:none; }
+.guide-menu li+li { border-top:1px solid #ffffff45; }
+.guide-menu a { color:#fff; overflow-wrap:anywhere; }
+.guide-menu a:focus-visible { outline-color:white; }
+.folder[data-folder="stage"] { background:#deefe5; }
+.folder[data-folder="stage"][aria-current] { border-color:#24634b; box-shadow:inset 0 0 0 1px #24634b; }
+@media(min-width:550px) { .folders { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(min-width:810px) { .folders { grid-template-columns:repeat(5,minmax(0,1fr)); } .guide-layout:has(.guide-menu) { grid-template-columns:minmax(0,1fr) minmax(200px,25%); } }

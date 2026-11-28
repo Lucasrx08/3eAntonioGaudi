@@ -1,4 +1,4 @@
-const cacheName = 'ma3e-experience-2';
+const cacheName = 'ma3e-stage-1';
 const publicShell = [
   'index.html', 'classe.css', 'classe.js', 'bs-logo.png', 'manifest.webmanifest',
   'fonts/outfit.woff2', 'fonts/dm-sans.woff2', 'icons/ma3e-192.png', 'icons/ma3e-512.png',

@@ -12,7 +12,7 @@ create table ma3e_private.access (
 create table ma3e_private.documents (
   id uuid primary key default gen_random_uuid(),
   title text not null,
-  category text not null check (category in ('classe', 'orientation', 'dnb', 'certifications')),
+  category text not null check (category in ('classe', 'orientation', 'dnb', 'certifications', 'stage')),
   body bytea not null,
   created_at timestamptz not null default now(),
   unique (category, title)

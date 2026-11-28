@@ -22,7 +22,7 @@ Pour déployer, conserver la source GitHub Pages sur GitHub Actions et la branch
 
 ## Recréer la base
 
-Sur une instance Supabase neuve, appliquer dans l’ordre `backend/bootstrap.sql`, `studio.sql`, `editorial.sql`, `settings.sql`, `permissions.sql`. Provisionner le titulaire dans Auth et inscrire son UUID dans `ma3e_private.teachers` à l’aide d’une connexion d’administration. Pour ouvrir un lien de classe, générer une valeur aléatoire d’au moins 128 bits et inscrire seulement son empreinte SHA-256 hexadécimale dans `ma3e_private.access`. Conserver la valeur originale dans un emplacement réservé, en dehors du dépôt. Définir l’origine Supabase et sa clé publiable dans `classe.js`. L’installation en production existante a déjà les migrations, l’accès du titulaire et le lien de classe.
+Sur une instance Supabase neuve, appliquer dans l’ordre `backend/bootstrap.sql`, `studio.sql`, `editorial.sql`, `settings.sql`, `permissions.sql`, `stage.sql`. Provisionner le titulaire dans Auth et inscrire son UUID dans `ma3e_private.teachers` à l’aide d’une connexion d’administration. Pour ouvrir un lien de classe, générer une valeur aléatoire d’au moins 128 bits et inscrire seulement son empreinte SHA-256 hexadécimale dans `ma3e_private.access`. Conserver la valeur originale dans un emplacement réservé, en dehors du dépôt. Définir l’origine Supabase et sa clé publiable dans `classe.js`. L’installation en production existante a déjà les migrations, l’accès du titulaire et le lien de classe.
 
 ## Données et contrôle d’accès
 
