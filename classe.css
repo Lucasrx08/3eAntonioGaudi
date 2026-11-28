@@ -1,7 +1,7 @@
 @font-face {
-  font-family: Outfit;
-  src: url("fonts/outfit.woff2") format("woff2");
-  font-weight: 400 800;
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/bricolage.woff2") format("woff2");
+  font-weight: 600 800;
   font-display: swap;
 }
 @font-face {
@@ -19,10 +19,10 @@
   --orange: #e87920;
   --ink: #18231e;
   --muted: #4e5a53;
-  --paper: #f7f8f4;
+  --paper: #ffffff;
   --line: #dbe2d6;
   --sage: #eaf2dc;
-  --display: Outfit, "DM Sans", system-ui, sans-serif;
+  --display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
   font: 16px/1.5 "DM Sans", system-ui, sans-serif;
@@ -60,7 +60,7 @@ nav [aria-current] { background: var(--sage); color: #233518; }
 
 main { padding: clamp(1.55rem, 4vw, 3.5rem) 0 2.8rem; min-height: 72vh; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; gap: .8rem; margin-bottom: clamp(1rem, 3vw, 2rem); }
-h1 { font-size: clamp(2.7rem, 8.1vw, 6.3rem); font-weight: 750; letter-spacing: -.065em; line-height: .95; }
+h1 { font-size: clamp(2.7rem, 8.1vw, 6.3rem); font-weight: 750; letter-spacing: -.055em; line-height: .95; }
 h1 sup { font-size: .48em; vertical-align: super; }
 .home-heading p { font-variant-numeric: tabular-nums; font-weight: 700; font-size: clamp(.75rem, 2vw, 1rem); color: var(--muted); white-space: nowrap; }
 #teacher-title { font-size: clamp(2.2rem, 7vw, 5rem); }
@@ -232,10 +232,20 @@ textarea { resize: vertical; min-height: 65px; }
 .event > .event-row { min-height:60px; display:grid; grid-template-columns:3rem minmax(0,1fr); gap:.65rem; align-items:center; padding:.45rem 0; font-weight:700; }
 .event > summary.event-row { grid-template-columns:3rem minmax(0,1fr) auto; }
 .event-info { display:grid; gap:.4rem; }
-.guide-layout { --guide-paper:#e9f2dc; --guide-card:#f7faef; --guide-line:#c7dbb7; --guide-ink:#254125; display:grid; gap:1rem; margin-top:1rem; }
-.guide-layout[data-folder="orientation"] { --guide-paper:#dfedf7; --guide-card:#f2f8fc; --guide-line:#bad6e9; --guide-ink:#184469; }
-.guide-layout[data-folder="stage"] { --guide-paper:#deefe5; --guide-card:#f1faf4; --guide-line:#bbdccc; --guide-ink:#154d3b; }
-.guide-layout[data-folder="certifications"] { --guide-paper:#e4eef1; --guide-card:#f1f8fa; --guide-line:#c1dce2; --guide-ink:#194652; }
+/* Fonds obtenus à partir de la palette du collège. */
+.guide-layout {
+  --guide-paper:color-mix(in srgb,var(--green) 20%,white);
+  --guide-card:color-mix(in srgb,var(--green) 8%,white);
+  --guide-line:color-mix(in srgb,var(--green) 45%,white);
+  --guide-ink:var(--ink);
+  display:grid; gap:1rem; margin-top:1rem;
+}
+.guide-layout[data-folder="orientation"] {
+  --guide-paper:color-mix(in srgb,var(--sky) 19%,white);
+  --guide-card:color-mix(in srgb,var(--sky) 6%,white);
+  --guide-line:color-mix(in srgb,var(--sky) 40%,white);
+  --guide-ink:var(--blue);
+}
 .guide-layout .guide-sheet { margin:0; background:var(--guide-paper); border-color:var(--guide-line); }
 .guide-layout .guide-sheet h2,.guide-layout .guide-grid small { color:var(--guide-ink); }
 .guide-layout .guide-grid article { background:var(--guide-card); border-color:var(--guide-line); }
@@ -245,7 +255,30 @@ textarea { resize: vertical; min-height: 65px; }
 .guide-menu li+li { border-top:1px solid #ffffff45; }
 .guide-menu a { color:#fff; overflow-wrap:anywhere; }
 .guide-menu a:focus-visible { outline-color:white; }
-.folder[data-folder="stage"] { background:#deefe5; }
-.folder[data-folder="stage"][aria-current] { border-color:#24634b; box-shadow:inset 0 0 0 1px #24634b; }
+
 @media(min-width:550px) { .folders { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(min-width:810px) { .folders { grid-template-columns:repeat(5,minmax(0,1fr)); } .guide-layout:has(.guide-menu) { grid-template-columns:minmax(0,1fr) minmax(200px,25%); } }
+
+h1 { font-weight:800; }
+h2,h3,.folder strong { font-weight:800; }
+nav [aria-current],.priority { background:var(--green); color:var(--ink); }
+.priority-label,.priority-meta,.priority .text-action { color:var(--ink); }
+.priority::after { border-color:#ffffff70; box-shadow:0 0 0 clamp(12px,2.5vw,32px) #ffffff35; }
+.notice { background:color-mix(in srgb,var(--orange) 14%,white); }
+.notice-label { background:var(--orange); color:var(--ink); padding:.3rem .65rem; border-radius:2rem; }
+.folder { background:color-mix(in srgb,var(--green) 15%,white); border-color:color-mix(in srgb,var(--green) 42%,white); }
+.folder[data-folder="orientation"] { background:color-mix(in srgb,var(--sky) 18%,white); border-color:color-mix(in srgb,var(--sky) 42%,white); }
+.folder[aria-current] { background:var(--green); border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+.folder[data-folder="orientation"][aria-current] { background:var(--blue); color:white; border-color:var(--blue); }
+.folder[data-folder="orientation"][aria-current] small { color:white; }
+.folder>svg { width:2.6rem; height:2.6rem; padding:.49rem; border-radius:.75rem; background:var(--green); color:var(--ink); }
+.folder[aria-current]>svg { background:white; }
+.folder[data-folder="orientation"]>svg { background:var(--blue); color:white; }
+.folder[data-folder="orientation"][aria-current]>svg { background:white; color:var(--blue); }
+.calendar-panel { background:color-mix(in srgb,var(--green) 10%,white); }
+.calendar-panel.orientation { background:color-mix(in srgb,var(--sky) 11%,white); }
+.calendar-panel h2>svg { padding:.38rem; width:1.65em; height:1.65em; border-radius:.57rem; background:var(--green); color:var(--ink); }
+.calendar-panel.orientation h2>svg { background:var(--blue); color:white; }
+.event time { background:color-mix(in srgb,var(--green) 28%,white); }
+.orientation .event time { background:color-mix(in srgb,var(--sky) 25%,white); }
+.event[data-important] time { background:var(--orange); color:var(--ink); }

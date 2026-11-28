@@ -1,7 +1,7 @@
-const cacheName = 'ma3e-stage-1';
+const cacheName = 'ma3e-charte-1';
 const publicShell = [
   'index.html', 'classe.css', 'classe.js', 'bs-logo.png', 'manifest.webmanifest',
-  'fonts/outfit.woff2', 'fonts/dm-sans.woff2', 'icons/ma3e-192.png', 'icons/ma3e-512.png',
+  'fonts/bricolage.woff2', 'fonts/dm-sans.woff2', 'icons/ma3e-192.png', 'icons/ma3e-512.png',
   'guides.json', 'orientation-reperes.json', 'calendar.json', 'resources.json'
 ].map(path => new URL(path, self.registration.scope).href);
 

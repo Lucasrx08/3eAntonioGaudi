@@ -2,7 +2,7 @@
 
 ## Identité graphique
 
-Outfit sert aux titres et aux dates. DM Sans sert à la lecture et aux contrôles. Les deux polices sont hébergées avec le site et leurs licences OFL sont dans `fonts/`. Le vert collège `#8CBE1B` structure la navigation et la classe, les bleus `#1F72A4` et `#3D8EC7` identifient l’orientation, l’orange `#E87920` distingue les alertes. Le logo officiel est conservé dans `bs-logo.png`. Les icônes d’installation dans `icons/` reprennent l’identité de MA 3E. Les formes graphiques de l’accueil s’ajustent à la taille de l’écran et la navigation passe en bas sur téléphone.
+Bricolage Grotesque sert aux titres et aux dates. DM Sans sert à la lecture et aux contrôles. Les deux polices sont hébergées avec le site et leurs licences OFL sont dans `fonts/`. Le vert collège `#8CBE1B` structure la navigation et la classe, les bleus `#1F72A4` et `#3D8EC7` identifient l’orientation, l’orange `#E87920` distingue les alertes. Le logo officiel est conservé dans `bs-logo.png`. Les icônes d’installation dans `icons/` reprennent l’identité de MA 3E. Les formes graphiques de l’accueil s’ajustent à la taille de l’écran et la navigation passe en bas sur téléphone.
 
 ## Espace enseignant
 
