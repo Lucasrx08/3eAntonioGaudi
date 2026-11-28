@@ -2,10 +2,50 @@
   "version": 2,
   "source": "Apple Calendar",
   "status": "ready",
-  "eventCount": 20,
-  "updatedAt": "2026-11-28T12:52:22.868Z",
+  "eventCount": 25,
+  "updatedAt": "2026-11-28T16:00:05.803Z",
   "timeZone": "Europe/Paris",
   "events": [
+    {
+      "id": "c3ced67c4aabd8ac",
+      "title": "Photos de classe",
+      "start": "2026-09-08T09:05:00.000Z",
+      "end": "2026-09-08T09:50:00.000Z",
+      "allDay": false,
+      "category": "classe"
+    },
+    {
+      "id": "bacea215ff12c5b5",
+      "title": "Exercice incendie",
+      "start": "2026-09-17T08:15:00.000Z",
+      "end": "2026-09-17T09:15:00.000Z",
+      "allDay": false,
+      "category": "etablissement"
+    },
+    {
+      "id": "4862a830610fd231",
+      "title": "Élections des délégués",
+      "start": "2026-09-24T12:35:00.000Z",
+      "end": "2026-09-24T13:25:00.000Z",
+      "allDay": false,
+      "category": "classe"
+    },
+    {
+      "id": "938bb1870ca3fdb5",
+      "title": "Temps de Fraternité",
+      "start": "2026-10-08T08:10:00.000Z",
+      "end": "2026-10-08T09:00:00.000Z",
+      "allDay": false,
+      "category": "etablissement"
+    },
+    {
+      "id": "35d1b4ce22691026",
+      "title": "Cross de l'établissement",
+      "start": "2026-10-14T06:00:00.000Z",
+      "end": "2026-10-14T10:00:00.000Z",
+      "allDay": false,
+      "category": "sport"
+    },
     {
       "id": "0667b3d0db338a38",
       "title": "Réunion d’orientation pour les parents d’élèves de 3e",
