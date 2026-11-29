@@ -662,6 +662,17 @@ function submit(id, action, message, errorLabel) {
   });
 }
 
+function clearMfaSetup() {
+  $('setup').hidden = true;
+  $('setup-key').value = '';
+  $('setup-qr').removeAttribute('src');
+  $('setup-qr').hidden = true;
+  $('mfa-account').hidden = true;
+  $('mfa').elements.factor.replaceChildren();
+  $('mfa-status').textContent = '';
+  $('mfa-help').open = false;
+}
+
 async function beginMfa(accessToken) {
   if (!accessToken) throw new Error('Session absente');
   token = accessToken;
@@ -673,14 +684,31 @@ async function beginMfa(accessToken) {
       return;
     }
     const user = await api('/auth/v1/user');
-    const existing = user.factors?.find(item => item.factor_type === 'totp' && item.status === 'verified');
-    if (existing) {
-      factor = existing.id;
-      $('setup').textContent = '';
+    clearMfaSetup();
+    const existing = (user.factors || []).filter(item => item.factor_type === 'totp' && item.status === 'verified');
+    $('mfa-lost').hidden = !existing.length;
+    const picker = $('mfa').elements.factor;
+    if (existing.length) {
+      factor = existing[0].id;
+      $('mfa-method').textContent = 'Ouvre l’application où tu as configuré ton code de validation.';
+      picker.replaceChildren(...existing.map((item, index) =>
+        new Option(item.friendly_name || 'Application ' + (index + 1), item.id)
+      ));
+      $('mfa-account').hidden = existing.length < 2;
     } else {
       const entry = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: 'MA 3E ' + Date.now() });
       factor = entry.id;
-      $('setup').textContent = 'Ajoute cette clé dans ton application d’authentification : ' + entry.totp.secret;
+      $('mfa-method').textContent = 'Configure ton application pour obtenir ton premier code de validation.';
+      $('setup-key').value = entry.totp.secret;
+      const qr = entry.totp.qr_code;
+      if (typeof qr === 'string' && qr.startsWith('data:image/svg+xml;')) {
+        $('setup-qr').src = qr;
+        $('setup-qr').hidden = false;
+      } else if (typeof qr === 'string' && qr.trimStart().startsWith('<svg')) {
+        $('setup-qr').src = 'data:image/svg+xml,' + encodeURIComponent(qr);
+        $('setup-qr').hidden = false;
+      }
+      $('setup').hidden = false;
     }
     $('identity').hidden = $('recovery').hidden = true;
     $('mfa').hidden = false;
@@ -694,7 +722,7 @@ async function openAdmin() {
   $('login').hidden = true;
   $('admin-workspace').hidden = false;
   $('mfa').reset();
-  $('setup').textContent = '';
+  clearMfaSetup();
   await Promise.all([refreshBackend(), loadInventory()]);
   fillEditor();
   renderSyncStatus();
@@ -703,7 +731,7 @@ async function openAdmin() {
 function showPasswordForm() {
   $('identity').hidden = $('recovery').hidden = $('mfa').hidden = true;
   $('password-update').hidden = false;
-  $('setup').textContent = '';
+  clearMfaSetup();
   $('password-update').elements.password.focus();
 }
 function resetLogin() {
@@ -712,7 +740,7 @@ function resetLogin() {
   recoveryPending = false;
   $('identity').reset();
   $('mfa').reset();
-  $('setup').textContent = '';
+  clearMfaSetup();
   $('recover-link').reset();
   $('recover-link').hidden = $('recovery').hidden = $('mfa').hidden = $('password-update').hidden = true;
   $('login').hidden = $('identity').hidden = false;
@@ -771,15 +799,27 @@ submit('password-update', async payload => {
 }, 'feedback', 'Le mot de passe n’a pas pu être enregistré. Choisis un autre mot de passe d’au moins 12 caractères.');
 
 submit('mfa', async payload => {
-  const challenge = await api('/auth/v1/factors/' + factor + '/challenge', {});
-  const session = await api('/auth/v1/factors/' + factor + '/verify', {
-    challenge_id: challenge.id, code: String(payload.get('otp')).trim()
-  });
+  const code = String(payload.get('otp')).replace(/\s/g, '');
+  const input = $('mfa').elements.otp;
+  input.removeAttribute('aria-invalid');
+  if (!/^[0-9]{6}$/.test(code)) {
+    $('mfa-status').textContent = 'Saisis les six chiffres donnés par ton application de validation.';
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    return;
+  }
+  const path = '/auth/v1/factors/' + encodeURIComponent(payload.get('factor') || factor);
+  const challenge = await api(path + '/challenge', {});
+  const session = await api(path + '/verify', { challenge_id: challenge.id, code });
   token = session.access_token;
   if (!await rpc('teacher')) throw new Error('Accès refusé');
   if (recoveryPending) showPasswordForm();
   else await openAdmin();
-}, 'feedback', 'La validation a échoué. Vérifie le code de ton application.');
+}, 'mfa-status', 'Validation impossible. Essaie le prochain code affiché par ton application.');
+$('mfa').elements.otp.addEventListener('input', event => {
+  event.target.removeAttribute('aria-invalid');
+  $('mfa-status').textContent = '';
+});
 
 const upload = $('upload').elements;
 const editor = $('editor').elements;

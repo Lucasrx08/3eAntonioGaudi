@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="icons/ma3e-192.png">
   <link rel="manifest" href="manifest.webmanifest?v=experience">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="classe.css?v=agenda-rentree-1">
-  <script type="module" src="classe.js?v=agenda-rentree-1"></script>
+  <link rel="stylesheet" href="classe.css?v=auth-aide-1">
+  <script type="module" src="classe.js?v=auth-aide-1"></script>
 </head>
 <body>
   <a class="skip" href="#content">Aller au contenu</a>
@@ -137,10 +137,26 @@
           <label>Nouveau mot de passe<input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
           <button>Enregistrer mon mot de passe</button>
         </form>
-        <form id="mfa" hidden>
-          <p id="setup"></p><p>Ouvre ton application d’authentification pour générer le code. Cette étape se fait sans e-mail.</p>
-          <label>Code de ton application d’authentification<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+        <form id="mfa" hidden novalidate>
+          <h2>Vérification en deux étapes</h2>
+          <p id="mfa-method">Ouvre l’application où tu as configuré ton code de validation.</p>
+          <label id="mfa-account" hidden>Application ou compte enregistré<select name="factor"></select></label>
+          <div id="setup" hidden>
+            <p>Scanne ce QR code avec ton application d’authentification. Si tu utilises le même appareil, ajoute la clé manuellement.</p>
+            <img id="setup-qr" alt="QR code de configuration de l’authentification MA 3E" width="180" height="180" hidden>
+            <label>Clé à ajouter dans ton application<input id="setup-key" type="text" readonly autocomplete="off" spellcheck="false"></label>
+          </div>
+          <label>Code de validation à 6 chiffres
+            <input name="otp" inputmode="numeric" autocomplete="one-time-code" aria-describedby="mfa-hint mfa-status" required>
+          </label>
+          <small id="mfa-hint">Entre les six chiffres affichés dans ton application. Le code change toutes les 30 secondes.</small>
+          <p id="mfa-status" class="status" role="status"></p>
           <button>Valider la connexion</button>
+          <details id="mfa-help">
+            <summary>Je ne retrouve pas mon code</summary>
+            <p>Sur Mac ou iPhone, regarde dans Mots de passe si tu y avais configuré le code. Vérifie aussi l’application ou l’appareil utilisé lors de la première configuration.</p>
+            <p id="mfa-lost">Si l’application ou l’appareil a été perdu, il faut faire réinitialiser le second facteur du compte.</p>
+          </details>
           <button type="button" class="ghost" id="mfa-back">Retour à la connexion</button>
         </form>
       </div>

@@ -171,8 +171,10 @@ textarea { resize: vertical; min-height: 65px; }
 .admin-panel form label.checkbox { display: flex; align-items: baseline; font-weight: 500; }
 .admin-panel form button { width: fit-content; }
 #recovery form + form, #recover-back { margin-top: .8rem; }
-#setup:empty { display: none; }
-#setup { overflow-wrap: anywhere; }
+#setup { display:grid; gap:.65rem; overflow-wrap:anywhere; }
+#setup-qr { max-width:100%; height:auto; }
+#mfa-help summary { cursor:pointer; }
+#mfa-help p { margin:.5rem 0; }
 .admin-actions { margin-bottom: .75rem; display: flex; justify-content: flex-end; }
 .form-actions, .form-pair { display: flex; flex-wrap: wrap; gap: .45rem; }
 .form-pair label { flex: 1 1 130px; }
