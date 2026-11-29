@@ -283,3 +283,14 @@ nav [aria-current],.priority { background:color-mix(in srgb,var(--green) 14%,whi
 .event time { background:color-mix(in srgb,var(--green) 28%,white); }
 .orientation .event time { background:color-mix(in srgb,var(--sky) 25%,white); }
 .event[data-important] time { background:var(--orange); color:var(--ink); }
+
+.explore-heading p { margin-top:.25rem; color:var(--muted); }
+.explore-choices { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:1rem; }
+.explore-choices button { padding:.65rem;justify-content:flex-start;text-align:left;background:var(--guide-card);color:var(--guide-ink);border-color:var(--guide-line); }
+.explore-choices button[aria-expanded="true"] { background:white;border-color:var(--blue);box-shadow:inset 0 -2px var(--sky); }
+.explore-panel { margin-top:1rem;border-top:1px solid var(--guide-line);padding-top:.9rem; }
+.explore-panel h3 { margin-bottom:.4rem; }
+#explore-steps { padding-left:1.2rem;margin:.55rem 0 0; }
+#explore-steps li+li { margin-top:.7rem; }
+#explore-steps small { color:var(--guide-ink);font-weight:700; }
+@media(min-width:680px) { .explore-choices { grid-template-columns:repeat(4,minmax(0,1fr)); } }

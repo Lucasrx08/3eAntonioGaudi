@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="icons/ma3e-192.png">
   <link rel="manifest" href="manifest.webmanifest?v=experience">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="classe.css?v=charte-2">
-  <script type="module" src="classe.js?v=charte-2"></script>
+  <link rel="stylesheet" href="classe.css?v=explorer-2">
+  <script type="module" src="classe.js?v=explorer-2"></script>
 </head>
 <body>
   <a class="skip" href="#content">Aller au contenu</a>
@@ -68,6 +68,44 @@
     <section id="documents" hidden aria-labelledby="documents-title">
       <div class="page-heading"><h1 id="documents-title">Documents<span>.</span></h1></div>
       <div id="folders" class="folders" aria-label="Rubriques"></div>
+      <div id="orientation-explorer" class="guide-layout" data-folder="orientation" hidden>
+        <section class="guide-sheet" aria-labelledby="explore-title">
+          <div class="explore-heading">
+            <h2 id="explore-title">Et après la 3e ?</h2>
+            <p>Qu’est-ce que tu veux découvrir ?</p>
+          </div>
+          <div class="explore-choices" aria-label="Explorer mon orientation">
+            <button type="button" data-icon="compass" data-topic="metiers" aria-controls="explore-metiers" aria-expanded="false">Les métiers</button>
+            <button type="button" data-icon="diploma" data-topic="formations" aria-controls="explore-formations" aria-expanded="false">Les formations</button>
+            <button type="button" data-icon="calendar" data-topic="lycees" aria-controls="explore-lycees" aria-expanded="false">Les lycées</button>
+            <button type="button" data-icon="file" data-topic="voeux" aria-controls="explore-voeux" aria-expanded="false">Mes vœux</button>
+          </div>
+          <section class="explore-panel" id="explore-metiers" hidden>
+            <h3>Quels métiers m’intéressent ?</h3>
+            <p>Pense à une activité que tu aimes. Sur Avenir(s), cherche un métier qui lui ressemble et repère les formations pour y accéder.</p>
+          </section>
+          <section class="explore-panel" id="explore-formations" hidden>
+            <h3>Quelles voies après la 3e ?</h3>
+            <div id="explore-compare" class="guide-grid"></div>
+          </section>
+          <section class="explore-panel" id="explore-lycees" hidden>
+            <h3>Où puis-je découvrir les lycées ?</h3>
+            <p>Repère les portes ouvertes et prépare une question sur une formation qui t’intéresse.</p>
+            <a class="text-action" id="explore-agenda" href="#agenda">Voir l’agenda de l’orientation →</a>
+          </section>
+          <section class="explore-panel" id="explore-voeux" hidden>
+            <h3>Quelles sont les étapes pour mes vœux ?</h3>
+            <ol id="explore-steps"></ol>
+          </section>
+        </section>
+        <aside class="guide-menu" aria-labelledby="explore-links-title">
+          <h3 id="explore-links-title">Pour aller plus loin</h3>
+          <ul>
+            <li><a class="text-action" href="https://www.onisep.fr/avenir-s">Explorer Avenir(s) ↗</a></li>
+            <li><a class="text-action" href="https://www.education.gouv.fr/reussir-au-lycee/l-orientation-en-3e-et-l-affectation-en-lycee-9257">Comprendre la procédure ↗</a></li>
+          </ul>
+        </aside>
+      </div>
       <div id="guide"></div>
       <div class="section-head library-head"><h2 id="folder-title">Vie de classe</h2></div>
       <div class="filterbar">

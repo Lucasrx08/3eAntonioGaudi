@@ -9,7 +9,7 @@ const timeZone = 'Europe/Paris';
 const dayMs = 86_400_000;
 const folders = {
   classe: { title: 'Vie de classe', icon: 'people' },
-  orientation: { title: 'Orientation', icon: 'compass', guides: ['Orientation'] },
+  orientation: { title: 'Orientation', icon: 'compass' },
   stage: { title: 'Stage', icon: 'briefcase', guides: ['Stage'] },
   dnb: { title: 'DNB', icon: 'diploma', guides: ['DNB'] },
   certifications: { title: 'Certifications', icon: 'badge', guides: ['Certifications'] }
@@ -377,6 +377,7 @@ function renderLibrary() {
     folderBar.append(tile);
   }
   if (focusedFolder) folderBar.querySelector('[data-folder="' + focusedFolder + '"]')?.focus({ preventScroll: true });
+  $('orientation-explorer').hidden = selected !== 'orientation';
   $('guide').replaceChildren();
   for (const guide of (folders[selected].guides || []).map(key => data.guides[key]).filter(Boolean)) {
     const panel = element('section', '', 'guide-sheet');
@@ -974,7 +975,34 @@ window.addEventListener('hashchange', () => {
   lastView = current.view;
   lastFolder = current.folder;
 });
-json('./guides.json').then(result => { data.guides = result; render(); }).catch(() => {});
+for (const control of $('orientation-explorer').querySelectorAll('[data-topic]')) {
+  control.addEventListener('click', () => {
+    const opening = control.getAttribute('aria-expanded') === 'false';
+    for (const choice of $('orientation-explorer').querySelectorAll('[data-topic]')) {
+      const active = opening && choice === control;
+      choice.setAttribute('aria-expanded', String(active));
+      $(choice.getAttribute('aria-controls')).hidden = !active;
+    }
+  });
+}
+$('explore-agenda').addEventListener('click', () => {
+  $('stream').querySelector('[value="orientation"]').checked = true;
+  $('period').value = 'next';
+});
+json('./guides.json').then(result => {
+  data.guides = result;
+  for (const item of result.Orientation.highlights) {
+    const card = element('article');
+    card.append(element('h4', item.title), element('p', item.text));
+    $('explore-compare').append(card);
+  }
+  for (const item of result.Orientation.items.slice(2)) {
+    const step = element('li');
+    step.append(element('small', item.meta), element('h4', item.title), element('p', item.text));
+    $('explore-steps').append(step);
+  }
+  render();
+}).catch(() => {});
 json('./orientation-reperes.json').then(steps => {
   const timeline = orientationReperes.querySelector('#orientation-timeline');
   timeline.append(element('p', 'Toute l’année, tu peux parler de ton orientation avec ton professeur principal.'));
