@@ -6,7 +6,7 @@ L’accueil présente la prochaine échéance, un rappel avec expiration et les 
 
 ## Administration
 
-Ouvrir « Espace enseignant », valider son code e-mail puis le code de l’application d’authentification. Au premier accès, enregistrer la clé TOTP dans cette application et conserver son moyen de récupération en lieu sûr. Les droits de publication sont vérifiés dans la base pour le compte autorisé avec une session de niveau AAL2.
+Ouvrir « Espace enseignant » et se connecter avec l’adresse autorisée et son mot de passe. La base vérifie que le compte dispose des droits de publication de MA 3E.
 
 Déposer un PDF de 5 Mo maximum, choisir sa rubrique, sa date et son état. Le brouillon est l’état initial. Un PDF publié pour une date future devient accessible à l’heure programmée. Les PDF du dépôt enseignant sont consultables avec le lien de classe. Pour modifier un fichier, le choisir dans la liste puis sélectionner le nouveau PDF. Pour le retirer de la liste publique, choisir « Archivé ». Les PDF historiques publiés sur GitHub restent à leurs adresses d’origine.
 

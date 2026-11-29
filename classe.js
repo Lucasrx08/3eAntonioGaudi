@@ -1,7 +1,6 @@
 const $ = id => document.getElementById(id);
 const urls = {
   backend: 'https://qafwwsxmhiesbfaydcih.supabase.co',
-  site: 'https://lucasrx08.github.io/3eAntonioGaudi/',
   feed: 'https://raw.githubusercontent.com/Lucasrx08/3eAntonioGaudi/live-data/'
 };
 const apiKey = 'sb_publishable_BGl5FFyuBCLYFiS2zBjRLQ_ml4T86VN';
@@ -104,9 +103,7 @@ function setSessionValue(key, value) {
 }
 
 const initialParams = new URLSearchParams(location.hash.slice(1));
-const recoveryToken = initialParams.get('type') === 'recovery' ? initialParams.get('access_token') : null;
-const mailError = initialParams.has('error_code');
-if (initialParams.has('access_token') || mailError) history.replaceState(null, '', '#enseignant');
+if (initialParams.has('access_token') || initialParams.has('error_code')) history.replaceState(null, '', '#enseignant');
 const invitation = initialParams.get('classe');
 familyKey = invitation || getSessionValue('ma3e_family');
 if (invitation) {
@@ -128,8 +125,6 @@ const data = {
   resourceTimestamp: ''
 };
 let token = '';
-let recoveryPending = false;
-let factor = '';
 let inventory = [];
 let selectedFiles = [];
 
@@ -662,164 +657,44 @@ function submit(id, action, message, errorLabel) {
   });
 }
 
-function clearMfaSetup() {
-  $('setup').hidden = true;
-  $('setup-key').value = '';
-  $('setup-qr').removeAttribute('src');
-  $('setup-qr').hidden = true;
-  $('mfa-account').hidden = true;
-  $('mfa').elements.factor.replaceChildren();
-  $('mfa-status').textContent = '';
-  $('mfa-help').open = false;
-}
-
-async function beginMfa(accessToken) {
-  if (!accessToken) throw new Error('Session absente');
-  token = accessToken;
-  try {
-    if (!await rpc('member')) throw new Error('Accès refusé');
-    if (await rpc('teacher')) {
-      if (recoveryPending) showPasswordForm();
-      else await openAdmin();
-      return;
-    }
-    const user = await api('/auth/v1/user');
-    clearMfaSetup();
-    const existing = (user.factors || []).filter(item => item.factor_type === 'totp' && item.status === 'verified');
-    $('mfa-lost').hidden = !existing.length;
-    const picker = $('mfa').elements.factor;
-    if (existing.length) {
-      factor = existing[0].id;
-      $('mfa-method').textContent = 'Ouvre l’application où tu as configuré ton code de validation.';
-      picker.replaceChildren(...existing.map((item, index) =>
-        new Option(item.friendly_name || 'Application ' + (index + 1), item.id)
-      ));
-      $('mfa-account').hidden = existing.length < 2;
-    } else {
-      const entry = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: 'MA 3E ' + Date.now() });
-      factor = entry.id;
-      $('mfa-method').textContent = 'Configure ton application pour obtenir ton premier code de validation.';
-      $('setup-key').value = entry.totp.secret;
-      const qr = entry.totp.qr_code;
-      if (typeof qr === 'string' && qr.startsWith('data:image/svg+xml;')) {
-        $('setup-qr').src = qr;
-        $('setup-qr').hidden = false;
-      } else if (typeof qr === 'string' && qr.trimStart().startsWith('<svg')) {
-        $('setup-qr').src = 'data:image/svg+xml,' + encodeURIComponent(qr);
-        $('setup-qr').hidden = false;
-      }
-      $('setup').hidden = false;
-    }
-    $('identity').hidden = $('recovery').hidden = true;
-    $('mfa').hidden = false;
-    $('mfa').elements.otp.focus();
-  } catch (error) {
-    token = '';
-    throw error;
-  }
-}
 async function openAdmin() {
-  $('login').hidden = true;
-  $('admin-workspace').hidden = false;
-  $('mfa').reset();
-  clearMfaSetup();
-  await Promise.all([refreshBackend(), loadInventory()]);
+  await loadInventory();
+  await refreshBackend();
   fillEditor();
   renderSyncStatus();
+  $('login').hidden = true;
+  $('admin-workspace').hidden = false;
 }
 
-function showPasswordForm() {
-  $('identity').hidden = $('recovery').hidden = $('mfa').hidden = true;
-  $('password-update').hidden = false;
-  clearMfaSetup();
-  $('password-update').elements.password.focus();
-}
 function resetLogin() {
   token = '';
-  factor = '';
-  recoveryPending = false;
   $('identity').reset();
-  $('mfa').reset();
-  clearMfaSetup();
-  $('recover-link').reset();
-  $('recover-link').hidden = $('recovery').hidden = $('mfa').hidden = $('password-update').hidden = true;
-  $('login').hidden = $('identity').hidden = false;
+  $('login').hidden = false;
 }
 submit('identity', async payload => {
-  const session = await api('/auth/v1/token?grant_type=password', {
-    email: String(payload.get('email')).trim(),
-    password: payload.get('password')
-  });
-  $('identity').elements.password.value = '';
-  await beginMfa(session.access_token);
-}, 'feedback', 'Connexion impossible. Vérifie ton adresse et ton mot de passe.');
-
-$('recover-open').addEventListener('click', () => {
-  $('recover-request').elements.email.value = $('identity').elements.email.value;
-  $('identity').hidden = true;
-  $('recovery').hidden = false;
-  $('feedback').textContent = '';
-  $('recover-request').elements.email.focus();
-});
-for (const id of ['recover-back', 'mfa-back']) $(id).addEventListener('click', () => {
-  resetLogin();
-  $('feedback').textContent = '';
-  $('identity').elements.email.focus();
-});
-submit('recover-request', async payload => {
-  await api('/auth/v1/recover?redirect_to=' + encodeURIComponent(urls.site), { email: String(payload.get('email')).trim() });
-  $('recover-link').hidden = false;
-  $('feedback').textContent = 'Ouvre le lien de réinitialisation reçu. S’il renvoie ailleurs, demande un nouveau lien et colle ici l’adresse du bouton avant de l’ouvrir.';
-}, 'feedback', 'Le lien n’a pas pu être envoyé. Vérifie l’adresse ou réessaie dans une minute.');
-
-async function beginRecovery(accessToken) {
-  recoveryPending = true;
-  try { await beginMfa(accessToken); } catch (error) {
-    recoveryPending = false;
-    throw error;
+  let session;
+  try {
+    session = await api('/auth/v1/token?grant_type=password', {
+      email: String(payload.get('email')).trim(),
+      password: payload.get('password')
+    });
+  } finally {
+    $('identity').elements.password.value = '';
   }
-}
-submit('recover-link', async payload => {
-  const url = new URL(payload.get('url'));
-  const hash = url.searchParams.get('token');
-  if (url.origin !== urls.backend || url.pathname !== '/auth/v1/verify' || url.username || url.password || url.searchParams.get('type') !== 'recovery' || !hash) {
-    throw new Error('Lien inattendu');
-  }
-  $('recover-link').reset();
-  const session = await api('/auth/v1/verify', { token_hash: hash, type: 'recovery' });
-  await beginRecovery(session.access_token);
-}, 'feedback', 'Lien invalide ou déjà utilisé. Demande un nouveau lien de réinitialisation.');
-
-submit('password-update', async payload => {
-  await api('/auth/v1/user', { password: payload.get('password') }, 'PUT');
-  $('password-update').reset();
-  recoveryPending = false;
-  await openAdmin();
-  $('feedback').textContent = 'Mot de passe enregistré.';
-}, 'feedback', 'Le mot de passe n’a pas pu être enregistré. Choisis un autre mot de passe d’au moins 12 caractères.');
-
-submit('mfa', async payload => {
-  const code = String(payload.get('otp')).replace(/\s/g, '');
-  const input = $('mfa').elements.otp;
-  input.removeAttribute('aria-invalid');
-  if (!/^[0-9]{6}$/.test(code)) {
-    $('mfa-status').textContent = 'Saisis les six chiffres donnés par ton application de validation.';
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
-    return;
-  }
-  const path = '/auth/v1/factors/' + encodeURIComponent(payload.get('factor') || factor);
-  const challenge = await api(path + '/challenge', {});
-  const session = await api(path + '/verify', { challenge_id: challenge.id, code });
+  if (!session?.access_token) throw new Error('Session absente');
   token = session.access_token;
-  if (!await rpc('teacher')) throw new Error('Accès refusé');
-  if (recoveryPending) showPasswordForm();
-  else await openAdmin();
-}, 'mfa-status', 'Validation impossible. Essaie le prochain code affiché par ton application.');
-$('mfa').elements.otp.addEventListener('input', event => {
-  event.target.removeAttribute('aria-invalid');
-  $('mfa-status').textContent = '';
-});
+  try {
+    if (!await rpc('teacher')) {
+      token = '';
+      $('feedback').textContent = 'Ce compte n’a pas accès à l’espace enseignant de MA 3E.';
+      return;
+    }
+    await openAdmin();
+  } catch {
+    token = '';
+    $('feedback').textContent = 'L’espace enseignant est temporairement indisponible. Réessaie dans un instant.';
+  }
+}, 'feedback', 'Connexion impossible. Vérifie ton adresse et ton mot de passe.');
 
 const upload = $('upload').elements;
 const editor = $('editor').elements;
@@ -1059,7 +934,6 @@ $('backup').addEventListener('click', async event => {
 $('logout').addEventListener('click', async () => {
   try { await api('/auth/v1/logout?scope=local', {}); } catch { /* This tab releases its access token below. */ }
   token = '';
-  factor = '';
   inventory = [];
   data.editorial = [];
   $('admin-workspace').hidden = true;
@@ -1141,8 +1015,6 @@ narrowAgenda.addEventListener('change', () => {
 render();
 fetchFeeds();
 refreshBackend();
-if (recoveryToken) beginRecovery(recoveryToken).catch(() => { $('feedback').textContent = 'Lien de réinitialisation expiré ou compte non autorisé.'; });
-else if (mailError) $('feedback').textContent = 'Le lien a expiré. Demande un nouveau lien de réinitialisation.';
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     fetchFeeds();
