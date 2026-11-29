@@ -280,15 +280,48 @@ function eventRow(event, today) {
 }
 
 const orientationReperes = $('orientation-reperes');
+const narrowAgenda = window.matchMedia('(max-width: 759px)');
+let orientationMilestones = [];
+
+function renderOrientationReperes(today) {
+  const timeline = orientationReperes.querySelector('#orientation-timeline');
+  const columns = element('div', '', 'orientation-columns');
+  for (const [title, milestones] of orientationMilestones) {
+    const remaining = milestones.filter(([, , , end]) => end >= today);
+    if (!remaining.length) continue;
+    const column = element('section');
+    column.append(element('h3', title));
+    const list = element('ol');
+    for (const [date, name, detail] of remaining) {
+      const row = element('li');
+      row.append(element('small', date), element('h4', name), element('p', detail));
+      list.append(row);
+    }
+    column.append(list);
+    columns.append(column);
+  }
+  timeline.replaceChildren(columns);
+  orientationReperes.hidden = !columns.childElementCount;
+}
+
 function renderAgenda() {
   const calendar = $('calendar');
   const open = new Set([...calendar.querySelectorAll('details[open]')].map(item => item.dataset.event));
-  const month = $('month').value || day().slice(0, 7);
+  const now = new Date();
+  const today = day(now);
+  const currentMonth = today.slice(0, 7);
+  const month = $('month').value >= currentMonth ? $('month').value : currentMonth;
+  $('month').min = currentMonth;
+  $('month').value = month;
+  $('prev-month').disabled = month === currentMonth;
   const monthly = $('period').value === 'month';
-  const filter = $('stream').querySelector(':checked').value;
-  const today = day();
+  const selector = $('stream');
+  const selected = selector.querySelector(':checked');
+  if (narrowAgenda.matches && selected.value === 'all') selector.querySelector('[value="classe"]').checked = true;
+  const filter = selector.querySelector(':checked').value;
   const list = events().filter(event => {
-    if (!monthly) return upcoming(event);
+    if (!upcoming(event, now)) return false;
+    if (!monthly) return true;
     const first = day(event.start).slice(0, 7);
     const last = event.end ? (event.allDay ? shiftDay(day(event.end), -1) : day(event.end)).slice(0, 7) : first;
     return first <= month && last >= month;
@@ -319,8 +352,11 @@ function renderAgenda() {
     }
     if (!agenda.length) panel.append(element('p', monthly ? 'Aucune date ce mois-ci.' : 'Aucune date à venir.', 'empty'));
     const column = element('div', '', 'agenda-column');
+    if (stream === 'orientation') {
+      renderOrientationReperes(today);
+      column.append(orientationReperes);
+    }
     column.append(panel);
-    if (stream === 'orientation') column.append(orientationReperes);
     calendar.append(column);
   }
 }
@@ -1051,23 +1087,13 @@ json('./guides.json').then(result => {
   render();
 }).catch(() => {});
 json('./orientation-reperes.json').then(steps => {
-  const timeline = orientationReperes.querySelector('#orientation-timeline');
-  timeline.append(element('p', 'Toute l’année, tu peux parler de ton orientation avec ton professeur principal.'));
-  const columns = element('div', '', 'orientation-columns');
-  for (const [title, milestones] of steps) {
-    const column = element('section');
-    column.append(element('h3', title));
-    const list = element('ol');
-    for (const [date, name, detail] of milestones) {
-      const row = element('li');
-      row.append(element('small', date), element('h4', name), element('p', detail));
-      list.append(row);
-    }
-    column.append(list);
-    columns.append(column);
-  }
-  timeline.append(columns);
+  orientationMilestones = steps;
+  renderOrientationReperes(day());
 }).catch(() => { orientationReperes.hidden = true; });
+narrowAgenda.addEventListener('change', () => {
+  if (route().view === 'agenda') renderAgenda();
+});
+
 render();
 fetchFeeds();
 refreshBackend();

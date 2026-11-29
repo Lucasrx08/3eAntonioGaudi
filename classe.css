@@ -293,3 +293,11 @@ nav [aria-current],.priority { background:color-mix(in srgb,var(--green) 14%,whi
 #explore-steps li+li { margin-top:.7rem; }
 #explore-steps small { color:var(--guide-ink);font-weight:700; }
 @media(min-width:680px) { .explore-choices { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+
+#orientation-reperes { margin:0 0 .75rem; }
+@media (max-width:759px) {
+  #agenda .filterbar { align-items:stretch; }
+  #stream { flex:1 0 100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #stream .stream-all { display:none; }
+  #stream label span { justify-content:center; }
+}
