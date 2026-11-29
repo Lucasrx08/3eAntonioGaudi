@@ -245,7 +245,7 @@ function eventRow(event, today) {
   details.dataset.event = event.id;
   const first = day(event.start);
   const last = event.end && event.allDay ? shiftDay(day(event.end), -1) : first;
-  if (first <= today && today <= last) details.setAttribute('aria-current', 'date');
+  if (!event.periodLabel && first <= today && today <= last) details.setAttribute('aria-current', 'date');
   if (important(event)) details.dataset.important = 'true';
   const startDay = format(event.start, { day: 'numeric' });
   const endDay = format(last, { day: 'numeric' });
@@ -254,11 +254,15 @@ function eventRow(event, today) {
   const label = format(event.start, { month: 'short' });
   const time = element('time');
   time.dateTime = event.start;
-  time.append(element('strong', range ? startDay + '–' + endDay : startDay, range ? 'range' : ''), element('span', label));
+  if (event.periodLabel) {
+    time.append(element('span', event.periodLabel));
+  } else {
+    time.append(element('strong', range ? startDay + '–' + endDay : startDay, range ? 'range' : ''), element('span', label));
+  }
   const title = element('span', '', 'event-title');
   const meta = [
-    first <= today && today <= last ? 'Aujourd’hui' : '',
-    event.allDay ? (!sameMonth ? 'Jusqu’au ' + format(last, { day: 'numeric', month: 'long' }) : '') : format(event.start, { hour: 'numeric', minute: '2-digit' }),
+    !event.periodLabel && first <= today && today <= last ? 'Aujourd’hui' : '',
+    event.periodLabel ? 'Période indicative' : event.allDay ? (!sameMonth ? 'Jusqu’au ' + format(last, { day: 'numeric', month: 'long' }) : '') : format(event.start, { hour: 'numeric', minute: '2-digit' }),
     event.location
   ].filter(Boolean).join(' · ');
   title.append(element('span', event.title));
@@ -279,29 +283,33 @@ function eventRow(event, today) {
   return details;
 }
 
-const orientationReperes = $('orientation-reperes');
 const narrowAgenda = window.matchMedia('(max-width: 759px)');
-let orientationMilestones = [];
+let orientationMilestones;
 
-function renderOrientationReperes(today) {
-  const timeline = orientationReperes.querySelector('#orientation-timeline');
-  const columns = element('div', '', 'orientation-columns');
-  for (const [title, milestones] of orientationMilestones) {
-    const remaining = milestones.filter(([, , , end]) => end >= today);
-    if (!remaining.length) continue;
-    const column = element('section');
-    column.append(element('h3', title));
-    const list = element('ol');
-    for (const [date, name, detail] of remaining) {
-      const row = element('li');
-      row.append(element('small', date), element('h4', name), element('p', detail));
-      list.append(row);
-    }
-    column.append(list);
-    columns.append(column);
-  }
-  timeline.replaceChildren(columns);
-  orientationReperes.hidden = !columns.childElementCount;
+function agendaEvents(today) {
+  const published = events();
+  if (!orientationMilestones) return published;
+  const [year, month] = today.split('-').map(Number);
+  const schoolYear = month >= 9 ? year : year - 1;
+  const schoolDate = monthDay => (Number(monthDay.slice(0, 2)) >= 9 ? schoolYear : schoolYear + 1) + '-' + monthDay;
+  const annual = orientationMilestones.annual.map((item, index) => ({
+    id: 'orientation-annual-' + schoolYear + '-' + index,
+    title: item.title, detail: item.detail, periodLabel: item.label,
+    start: schoolDate(item.start), end: shiftDay(schoolDate(item.end), 1),
+    allDay: true, category: 'orientation'
+  }));
+  const matches = (event, item) => event.category === item.category &&
+    day(event.start) >= item.start && day(event.start) <= item.end &&
+    normalize(event.title).replace(/’/g, "'").includes(item.matchTitle.replace(/’/g, "'"));
+  const enriched = published.map(event => {
+    const milestone = orientationMilestones.dated.find(item => matches(event, item));
+    return milestone && !event.detail ? { ...event, detail: milestone.detail } : event;
+  });
+  const dated = orientationMilestones.dated.filter(item => !published.some(event => matches(event, item))).map(item => ({
+    ...item, id: 'orientation-' + item.start + '-' + item.matchTitle,
+    end: shiftDay(item.end, 1), allDay: true
+  }));
+  return [...enriched, ...dated, ...annual].sort((a, b) => a.start.localeCompare(b.start));
 }
 
 function renderAgenda() {
@@ -319,7 +327,7 @@ function renderAgenda() {
   const selected = selector.querySelector(':checked');
   if (narrowAgenda.matches && selected.value === 'all') selector.querySelector('[value="classe"]').checked = true;
   const filter = selector.querySelector(':checked').value;
-  const list = events().filter(event => {
+  const list = agendaEvents(today).filter(event => {
     if (!upcoming(event, now)) return false;
     if (!monthly) return true;
     const first = day(event.start).slice(0, 7);
@@ -352,10 +360,6 @@ function renderAgenda() {
     }
     if (!agenda.length) panel.append(element('p', monthly ? 'Aucune date ce mois-ci.' : 'Aucune date à venir.', 'empty'));
     const column = element('div', '', 'agenda-column');
-    if (stream === 'orientation') {
-      renderOrientationReperes(today);
-      column.append(orientationReperes);
-    }
     column.append(panel);
     calendar.append(column);
   }
@@ -1088,8 +1092,8 @@ json('./guides.json').then(result => {
 }).catch(() => {});
 json('./orientation-reperes.json').then(steps => {
   orientationMilestones = steps;
-  renderOrientationReperes(day());
-}).catch(() => { orientationReperes.hidden = true; });
+  if (route().view === 'agenda') renderAgenda();
+}).catch(() => {});
 narrowAgenda.addEventListener('change', () => {
   if (route().view === 'agenda') renderAgenda();
 });

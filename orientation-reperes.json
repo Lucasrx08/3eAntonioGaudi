@@ -1,84 +1,96 @@
-[
-  [
-    "Découvrir",
-    [
-      [
-        "10 nov. 2026 · 18h30",
-        "Réunion d’information",
-        "Présentation des filières après la 3e.",
-        "2026-11-10"
-      ],
-      [
-        "19 nov. · 9h–12h",
-        "Odyssée des métiers",
-        "Parc des expositions de Saint-Lô. Nuit de l’orientation de 17h30 à 20h30.",
-        "2026-11-19"
-      ],
-      [
-        "12–13 fév. 2027",
-        "Portes ouvertes",
-        "Lycées du Bon Sauveur et de l’Institut. Vendredi 17h–20h, samedi 9h–12h.",
-        "2027-02-13"
-      ],
-      [
-        "15–19 fév.",
-        "Stage en entreprise",
-        "Une semaine pour découvrir le monde professionnel.",
-        "2027-02-19"
-      ],
-      [
-        "15 mars · ½ journée",
-        "Forum des écoles",
-        "Rencontre avec les lycées et centres de formation à l’Institut d’Agneaux.",
-        "2027-03-15"
-      ],
-      [
-        "26 mars · après-midi",
-        "Forum des métiers",
-        "Ateliers avec des professionnels au collège.",
-        "2027-03-26"
-      ]
-    ]
+{
+  "dated": [
+    {
+      "start": "2026-11-10",
+      "end": "2026-11-10",
+      "title": "Réunion d’information",
+      "detail": "Présentation des filières après la 3e.",
+      "matchTitle": "reunion d’orientation",
+      "category": "orientation"
+    },
+    {
+      "start": "2026-11-19",
+      "end": "2026-11-19",
+      "title": "Odyssée des métiers",
+      "detail": "Parc des expositions de Saint-Lô. Nuit de l’orientation de 17h30 à 20h30.",
+      "matchTitle": "odyssee des metiers",
+      "category": "orientation"
+    },
+    {
+      "start": "2027-02-12",
+      "end": "2027-02-13",
+      "title": "Portes ouvertes",
+      "detail": "Lycées du Bon Sauveur et de l’Institut. Vendredi 17h–20h, samedi 9h–12h.",
+      "matchTitle": "portes ouvertes",
+      "category": "orientation"
+    },
+    {
+      "start": "2027-02-15",
+      "end": "2027-02-19",
+      "title": "Stage en entreprise",
+      "detail": "Une semaine pour découvrir le monde professionnel.",
+      "matchTitle": "stage",
+      "category": "stage"
+    },
+    {
+      "start": "2027-03-15",
+      "end": "2027-03-15",
+      "title": "Forum des écoles",
+      "detail": "Rencontre avec les lycées et centres de formation à l’Institut d’Agneaux.",
+      "matchTitle": "forum des ecoles",
+      "category": "orientation"
+    },
+    {
+      "start": "2027-03-26",
+      "end": "2027-03-26",
+      "title": "Forum des métiers",
+      "detail": "Ateliers avec des professionnels au collège.",
+      "matchTitle": "forum des metiers",
+      "category": "orientation"
+    }
   ],
-  [
-    "Choisir",
-    [
-      [
-        "Nov. 2026 · T1",
-        "Premières intentions",
-        "La famille renseigne la fiche de liaison. Le conseil de classe donne un premier avis.",
-        "2026-11-30"
-      ],
-      [
-        "Janv. à mai 2027",
-        "Mini-stages",
-        "Possibilité de découvrir une formation en lycée.",
-        "2027-05-31"
-      ],
-      [
-        "Fév. à avr.",
-        "Découvrir les lycées",
-        "Portes ouvertes et rendez-vous de préinscription dans les lycées privés sous contrat.",
-        "2027-04-30"
-      ],
-      [
-        "Mars · T2",
-        "Vœux d’orientation",
-        "Préparation des vœux et avis du conseil de classe.",
-        "2027-03-31"
-      ],
-      [
-        "Fin mai · T3",
-        "Choix définitifs",
-        "La famille transmet ses choix définitifs au conseil de classe.",
-        "2027-05-31"
-      ],
-      [
-        "Début juin",
-        "Décision d’orientation",
-        "Décision du conseil et dépôt des dossiers selon la voie choisie.",
-        "2027-06-30"
-      ]
-    ]
+  "annual": [
+    {
+      "start": "11-01",
+      "end": "11-30",
+      "label": "Novembre",
+      "title": "Premières intentions",
+      "detail": "La famille renseigne la fiche de liaison. Le conseil de classe donne un premier avis."
+    },
+    {
+      "start": "01-01",
+      "end": "05-31",
+      "label": "Janvier à mai",
+      "title": "Mini-stages",
+      "detail": "Possibilité de découvrir une formation en lycée."
+    },
+    {
+      "start": "02-01",
+      "end": "04-30",
+      "label": "Février à avril",
+      "title": "Découvrir les lycées",
+      "detail": "Portes ouvertes et rendez-vous de préinscription dans les lycées privés sous contrat."
+    },
+    {
+      "start": "03-01",
+      "end": "03-31",
+      "label": "Mars",
+      "title": "Vœux d’orientation",
+      "detail": "Préparation des vœux et avis du conseil de classe."
+    },
+    {
+      "start": "05-21",
+      "end": "05-31",
+      "label": "Fin mai",
+      "title": "Choix définitifs",
+      "detail": "La famille transmet ses choix définitifs au conseil de classe."
+    },
+    {
+      "start": "06-01",
+      "end": "06-30",
+      "label": "Début juin",
+      "title": "Décision d’orientation",
+      "detail": "Décision du conseil et dépôt des dossiers selon la voie choisie."
+    }
   ]
-]
+}
