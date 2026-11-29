@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="icons/ma3e-192.png">
   <link rel="manifest" href="manifest.webmanifest?v=experience">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="classe.css?v=explorer-2">
-  <script type="module" src="classe.js?v=explorer-2"></script>
+  <link rel="stylesheet" href="classe.css?v=password-1">
+  <script type="module" src="classe.js?v=password-1"></script>
 </head>
 <body>
   <a class="skip" href="#content">Aller au contenu</a>
@@ -120,22 +120,32 @@
       <p id="feedback" class="status" role="status"></p>
       <div id="login" class="admin-panel login-panel">
         <form id="identity">
-          <label>Adresse e-mail<input type="email" name="email" autocomplete="email" required></label>
-          <button>Recevoir le lien de connexion</button>
+          <label>Adresse e-mail<input type="email" name="email" autocomplete="username" required></label>
+          <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+          <button>Me connecter</button>
+          <button type="button" class="ghost" id="recover-open">Créer ou réinitialiser mon mot de passe</button>
         </form>
-        <div id="email-help" hidden>
-          <p>Ouvre le lien du dernier e-mail de connexion reçu.</p>
-          <details><summary>Le lien ouvre une autre page</summary>
-            <form id="mail-link"><p>Demande un nouveau lien, puis copie l’adresse du bouton reçu sans l’ouvrir.</p><label>Lien du dernier e-mail<input type="url" name="url" autocomplete="off" required></label><button>Continuer ici</button></form>
-          </details>
-          <details><summary>Ton e-mail contient un code</summary>
-            <form id="verify"><label>Code par e-mail<input name="code" autocomplete="one-time-code" inputmode="numeric" required></label><button>Vérifier le code</button></form>
-          </details>
+        <div id="recovery" hidden>
+          <form id="recover-request">
+            <label>Adresse e-mail<input type="email" name="email" autocomplete="email" required></label>
+            <p>Cette opération change le mot de passe du compte Supabase partagé avec l’AS.</p>
+            <button>Envoyer le lien de réinitialisation</button>
+          </form>
+          <form id="recover-link" hidden>
+            <label>Adresse du lien reçu<input type="url" name="url" autocomplete="off" required></label>
+            <button>Continuer sur MA 3E</button>
+          </form>
+          <button type="button" class="ghost" id="recover-back">Retour à la connexion</button>
         </div>
+        <form id="password-update" hidden>
+          <label>Nouveau mot de passe<input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+          <button>Enregistrer mon mot de passe</button>
+        </form>
         <form id="mfa" hidden>
-          <p id="setup"></p>
+          <p id="setup"></p><p>Ouvre ton application d’authentification pour générer le code. Cette étape se fait sans e-mail.</p>
           <label>Code de ton application d’authentification<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
           <button>Valider la connexion</button>
+          <button type="button" class="ghost" id="mfa-back">Retour à la connexion</button>
         </form>
       </div>
       <div id="admin-workspace" hidden>

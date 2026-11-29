@@ -6,7 +6,9 @@ Bricolage Grotesque sert aux titres et aux dates. DM Sans sert à la lecture et 
 
 ## Espace enseignant
 
-Utiliser le bouton en forme de cadenas. Demander un lien avec l’adresse autorisée. Si le lien renvoie ailleurs, demander un nouveau lien, copier l’adresse du bouton reçu sans l’ouvrir et la coller dans « Le lien ouvre une autre page ». Si le mail contient un code, utiliser « Ton e-mail contient un code ». Suivre ensuite l’étape d’authentification à deux facteurs.
+Utiliser le bouton en forme de cadenas, puis se connecter avec l’adresse autorisée et son mot de passe. Le compte est partagé avec l’AS. Le second facteur reste obligatoire pour l’administration. Au premier accès, enregistrer la clé affichée dans une application d’authentification.
+
+En cas d’oubli ou pour définir un mot de passe, utiliser « Créer ou réinitialiser mon mot de passe ». Ce changement s’applique au même compte Supabase dans les deux applications. L’e-mail contient un lien de réinitialisation à usage unique. Si la redirection ne revient pas sur MA 3E, demander un nouveau lien et copier l’adresse du bouton reçu avant de l’ouvrir, puis la coller dans le formulaire de réinitialisation.
 
 Sélectionner ou glisser jusqu’à plusieurs PDF de 5 Mo maximum chacun. Un lot partage une rubrique et une date de publication. Les nouveaux PDF sont enregistrés en brouillon par défaut. Sélectionner « Publié » et une date future pour programmer leur parution. Vérifier le contenu et les métadonnées avant de confirmer sa publication. Le sélecteur « Document à modifier » permet de changer le titre, remplacer le fichier, remettre un document en brouillon ou l’archiver. Un fichier retiré peut subsister chez les personnes qui l’avaient déjà téléchargé.
 

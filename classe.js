@@ -104,11 +104,9 @@ function setSessionValue(key, value) {
 }
 
 const initialParams = new URLSearchParams(location.hash.slice(1));
-const mailSession = initialParams.get('type') === 'magiclink' || initialParams.get('type') === 'email'
-  ? initialParams.get('access_token')
-  : null;
+const recoveryToken = initialParams.get('type') === 'recovery' ? initialParams.get('access_token') : null;
 const mailError = initialParams.has('error_code');
-if (mailSession || mailError) history.replaceState(null, '', '#enseignant');
+if (initialParams.has('access_token') || mailError) history.replaceState(null, '', '#enseignant');
 const invitation = initialParams.get('classe');
 familyKey = invitation || getSessionValue('ma3e_family');
 if (invitation) {
@@ -130,7 +128,7 @@ const data = {
   resourceTimestamp: ''
 };
 let token = '';
-let email = '';
+let recoveryPending = false;
 let factor = '';
 let inventory = [];
 let selectedFiles = [];
@@ -559,11 +557,11 @@ function fetchFeeds() {
   return calendarTask;
 }
 
-async function api(path, payload) {
+async function api(path, payload, method = payload === undefined ? 'GET' : 'POST') {
   const headers = { apikey: apiKey, 'Content-Type': 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(urls.backend + path, {
-    method: payload === undefined ? 'GET' : 'POST',
+    method,
     headers,
     body: payload === undefined ? undefined : JSON.stringify(payload),
     cache: 'no-store'
@@ -630,7 +628,8 @@ async function beginMfa(accessToken) {
   try {
     if (!await rpc('member')) throw new Error('Accès refusé');
     if (await rpc('teacher')) {
-      await openAdmin();
+      if (recoveryPending) showPasswordForm();
+      else await openAdmin();
       return;
     }
     const user = await api('/auth/v1/user');
@@ -643,7 +642,7 @@ async function beginMfa(accessToken) {
       factor = entry.id;
       $('setup').textContent = 'Ajoute cette clé dans ton application d’authentification : ' + entry.totp.secret;
     }
-    $('identity').hidden = $('email-help').hidden = true;
+    $('identity').hidden = $('recovery').hidden = true;
     $('mfa').hidden = false;
     $('mfa').elements.otp.focus();
   } catch (error) {
@@ -661,28 +660,75 @@ async function openAdmin() {
   renderSyncStatus();
 }
 
+function showPasswordForm() {
+  $('identity').hidden = $('recovery').hidden = $('mfa').hidden = true;
+  $('password-update').hidden = false;
+  $('setup').textContent = '';
+  $('password-update').elements.password.focus();
+}
+function resetLogin() {
+  token = '';
+  factor = '';
+  recoveryPending = false;
+  $('identity').reset();
+  $('mfa').reset();
+  $('setup').textContent = '';
+  $('recover-link').reset();
+  $('recover-link').hidden = $('recovery').hidden = $('mfa').hidden = $('password-update').hidden = true;
+  $('login').hidden = $('identity').hidden = false;
+}
 submit('identity', async payload => {
-  email = String(payload.get('email')).trim();
-  await api('/auth/v1/otp?redirect_to=' + encodeURIComponent(urls.site), { email, create_user: false });
-  $('email-help').hidden = false;
-  $('feedback').textContent = 'Lien de connexion envoyé.';
-}, 'feedback', 'L’envoi a échoué. Vérifie ton adresse ou réessaie dans une minute.');
-
-submit('verify', async payload => {
-  const session = await api('/auth/v1/verify', { email, token: String(payload.get('code')).trim(), type: 'email' });
+  const session = await api('/auth/v1/token?grant_type=password', {
+    email: String(payload.get('email')).trim(),
+    password: payload.get('password')
+  });
+  $('identity').elements.password.value = '';
   await beginMfa(session.access_token);
-}, 'feedback', 'Code invalide, expiré ou compte non autorisé.');
+}, 'feedback', 'Connexion impossible. Vérifie ton adresse et ton mot de passe.');
 
-submit('mail-link', async payload => {
+$('recover-open').addEventListener('click', () => {
+  $('recover-request').elements.email.value = $('identity').elements.email.value;
+  $('identity').hidden = true;
+  $('recovery').hidden = false;
+  $('feedback').textContent = '';
+  $('recover-request').elements.email.focus();
+});
+for (const id of ['recover-back', 'mfa-back']) $(id).addEventListener('click', () => {
+  resetLogin();
+  $('feedback').textContent = '';
+  $('identity').elements.email.focus();
+});
+submit('recover-request', async payload => {
+  await api('/auth/v1/recover?redirect_to=' + encodeURIComponent(urls.site), { email: String(payload.get('email')).trim() });
+  $('recover-link').hidden = false;
+  $('feedback').textContent = 'Ouvre le lien de réinitialisation reçu. S’il renvoie ailleurs, demande un nouveau lien et colle ici l’adresse du bouton avant de l’ouvrir.';
+}, 'feedback', 'Le lien n’a pas pu être envoyé. Vérifie l’adresse ou réessaie dans une minute.');
+
+async function beginRecovery(accessToken) {
+  recoveryPending = true;
+  try { await beginMfa(accessToken); } catch (error) {
+    recoveryPending = false;
+    throw error;
+  }
+}
+submit('recover-link', async payload => {
   const url = new URL(payload.get('url'));
-  if (url.origin !== urls.backend || url.pathname !== '/auth/v1/verify' || url.username || url.password) throw new Error('Lien inattendu');
   const hash = url.searchParams.get('token');
-  const type = url.searchParams.get('type');
-  if (!hash || !['magiclink', 'email'].includes(type)) throw new Error('Lien invalide');
-  $('mail-link').reset();
-  const session = await api('/auth/v1/verify', { token_hash: hash, type });
-  await beginMfa(session.access_token);
-}, 'feedback', 'Le lien est invalide ou a déjà été utilisé. Demande un nouveau lien et copie-le depuis l’e-mail.');
+  if (url.origin !== urls.backend || url.pathname !== '/auth/v1/verify' || url.username || url.password || url.searchParams.get('type') !== 'recovery' || !hash) {
+    throw new Error('Lien inattendu');
+  }
+  $('recover-link').reset();
+  const session = await api('/auth/v1/verify', { token_hash: hash, type: 'recovery' });
+  await beginRecovery(session.access_token);
+}, 'feedback', 'Lien invalide ou déjà utilisé. Demande un nouveau lien de réinitialisation.');
+
+submit('password-update', async payload => {
+  await api('/auth/v1/user', { password: payload.get('password') }, 'PUT');
+  $('password-update').reset();
+  recoveryPending = false;
+  await openAdmin();
+  $('feedback').textContent = 'Mot de passe enregistré.';
+}, 'feedback', 'Le mot de passe n’a pas pu être enregistré. Choisis un autre mot de passe d’au moins 12 caractères.');
 
 submit('mfa', async payload => {
   const challenge = await api('/auth/v1/factors/' + factor + '/challenge', {});
@@ -691,7 +737,8 @@ submit('mfa', async payload => {
   });
   token = session.access_token;
   if (!await rpc('teacher')) throw new Error('Accès refusé');
-  await openAdmin();
+  if (recoveryPending) showPasswordForm();
+  else await openAdmin();
 }, 'feedback', 'La validation a échoué. Vérifie le code de ton application.');
 
 const upload = $('upload').elements;
@@ -935,8 +982,8 @@ $('logout').addEventListener('click', async () => {
   factor = '';
   inventory = [];
   data.editorial = [];
-  $('admin-workspace').hidden = $('mfa').hidden = $('email-help').hidden = true;
-  $('login').hidden = $('identity').hidden = false;
+  $('admin-workspace').hidden = true;
+  resetLogin();
   $('feedback').textContent = 'Déconnexion effectuée.';
   await refreshBackend();
 });
@@ -1024,8 +1071,8 @@ json('./orientation-reperes.json').then(steps => {
 render();
 fetchFeeds();
 refreshBackend();
-if (mailSession) beginMfa(mailSession).catch(() => { $('feedback').textContent = 'Lien de connexion expiré ou compte non autorisé.'; });
-else if (mailError) $('feedback').textContent = 'Le lien a expiré. Demande un nouveau lien de connexion.';
+if (recoveryToken) beginRecovery(recoveryToken).catch(() => { $('feedback').textContent = 'Lien de réinitialisation expiré ou compte non autorisé.'; });
+else if (mailError) $('feedback').textContent = 'Le lien a expiré. Demande un nouveau lien de réinitialisation.';
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     fetchFeeds();
